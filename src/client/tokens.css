@@ -1,0 +1,44 @@
+/* The only place colours are defined. See DESIGN.md. */
+:root {
+  --paper: #fbf6ea; /* surface: cards, clue */
+  --sea: #ece2cb; /* map background */
+  --land: #e2d3b0; /* region shapes */
+  --ink: #2b2418; /* text */
+  --muted: #7a6a52; /* secondary text, labels */
+  --border: #cdbb98;
+  --primary: #1f5fa8; /* interactive: buttons, your pin */
+  --accent: #d93900; /* signature: the true location only */
+  --crowd: rgba(31, 95, 168, 0.28);
+  --success: #2f7d32;
+  --danger: #b3261e;
+  --font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --r-card: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #25211a;
+    --sea: #1b1812;
+    --land: #2e281e;
+    --ink: #efe6d2;
+    --muted: #a8987c;
+    --border: #4a4132;
+    --primary: #6fa8ff;
+    --accent: #ff7a3d;
+    --crowd: rgba(111, 168, 255, 0.3);
+    --success: #7bc47f;
+    --danger: #ff8a80;
+  }
+}
+:root[data-theme='dark'] {
+  --paper: #25211a;
+  --sea: #1b1812;
+  --land: #2e281e;
+  --ink: #efe6d2;
+  --muted: #a8987c;
+  --border: #4a4132;
+  --primary: #6fa8ff;
+  --accent: #ff7a3d;
+  --crowd: rgba(111, 168, 255, 0.3);
+  --success: #7bc47f;
+  --danger: #ff8a80;
+}

@@ -1,0 +1,208 @@
+import './index.css';
+
+import { StrictMode, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import type {
+  CrowdView,
+  DayResponse,
+  GuessResult,
+  Point,
+  ResultResponse,
+} from '../shared/api';
+import { MAX_ROUND_SCORE } from '../shared/constants';
+import { api, ApiError } from './api';
+import { AtlasMap } from './components/AtlasMap';
+
+type View =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | {
+      kind: 'play';
+      day: DayResponse;
+      round: number;
+      pin: Point | null;
+      busy: boolean;
+    }
+  | {
+      kind: 'reveal';
+      day: DayResponse;
+      round: number;
+      result: GuessResult;
+      crowd: CrowdView;
+      done: boolean;
+    }
+  | { kind: 'done'; day: DayResponse; result: ResultResponse };
+
+const fmt = (n: number) => n.toLocaleString('en-US');
+const msg = (e: unknown) =>
+  e instanceof ApiError || e instanceof Error
+    ? e.message
+    : 'Something went wrong.';
+
+const fetchView = async (): Promise<View> => {
+  try {
+    const day = await api.day();
+    const played = day.me.results.length;
+    if (played >= day.rounds.length)
+      return { kind: 'done', day, result: await api.result(day.dayId) };
+    return { kind: 'play', day, round: played, pin: null, busy: false };
+  } catch (e) {
+    return { kind: 'error', message: msg(e) };
+  }
+};
+
+export const App = () => {
+  const [view, setView] = useState<View>({ kind: 'loading' });
+
+  const retry = () => {
+    setView({ kind: 'loading' });
+    void fetchView().then(setView);
+  };
+
+  useEffect(() => {
+    let live = true;
+    void fetchView().then((v) => live && setView(v));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (view.kind === 'loading')
+    return <div className="screen center muted">Unfolding today’s map…</div>;
+  if (view.kind === 'error')
+    return (
+      <div className="screen center">
+        <p className="error">{view.message}</p>
+        <button onClick={retry}>Try again</button>
+      </div>
+    );
+
+  if (view.kind === 'done') {
+    const r = view.result;
+    return (
+      <div className="screen">
+        <h1>Today’s map is done</h1>
+        <div className="card">
+          <div className="score">
+            {fmt(r.total)}{' '}
+            <span className="muted small">/ {fmt(r.maxTotal)}</span>
+          </div>
+          <div className="small muted">
+            Rank {r.rank} of {r.players} · streak {r.streak}
+          </div>
+        </div>
+        <table className="results">
+          <tbody>
+            {r.results.map((g) => (
+              <tr key={g.round}>
+                <td>
+                  {g.round + 1}. r/{g.truth.sub}
+                </td>
+                <td>{fmt(g.score)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="small muted">A new map unfolds at 00:00 UTC.</p>
+      </div>
+    );
+  }
+
+  const { day, round } = view;
+  const clue = day.rounds[round];
+  if (!clue)
+    return (
+      <div className="screen center error">Missing round {round + 1}.</div>
+    );
+
+  const lockPin = async () => {
+    if (view.kind !== 'play' || !view.pin) return;
+    setView({ ...view, busy: true });
+    try {
+      const res = await api.guess({ dayId: day.dayId, round, ...view.pin });
+      setView({
+        kind: 'reveal',
+        day,
+        round,
+        result: res.result,
+        crowd: res.crowd,
+        done: res.done,
+      });
+    } catch (e) {
+      setView({ kind: 'error', message: msg(e) });
+    }
+  };
+
+  const next = async () => {
+    if (view.kind !== 'reveal') return;
+    if (view.done) {
+      try {
+        setView({ kind: 'done', day, result: await api.result(day.dayId) });
+      } catch (e) {
+        setView({ kind: 'error', message: msg(e) });
+      }
+    } else {
+      setView({ kind: 'play', day, round: round + 1, pin: null, busy: false });
+    }
+  };
+
+  return (
+    <div className="screen">
+      <div className="hud">
+        <span>
+          Round {round + 1} of {day.rounds.length}
+        </span>
+        <span>{day.dayId}</span>
+      </div>
+      <div className="card">
+        {clue.mode === 'fake' && <span className="chip">Sample clue</span>}
+        <div className="clue-title">{clue.title}</div>
+        {clue.body && <div className="clue-body">{clue.body}</div>}
+      </div>
+      <div className="map-wrap">
+        <AtlasMap
+          pin={view.kind === 'play' ? view.pin : null}
+          reveal={view.kind === 'reveal' ? view.result : null}
+          crowd={view.kind === 'reveal' ? view.crowd : null}
+          onPin={(p) => view.kind === 'play' && setView({ ...view, pin: p })}
+        />
+      </div>
+      {view.kind === 'play' ? (
+        <div className="actions">
+          <span className="small muted">
+            {view.pin ? 'Tap again to move it.' : 'Tap where this was posted.'}
+          </span>
+          <button
+            disabled={!view.pin || view.busy}
+            onClick={() => void lockPin()}
+          >
+            Lock pin
+          </button>
+        </div>
+      ) : (
+        <div className="actions">
+          <div>
+            <div className="score">
+              {fmt(view.result.score)}{' '}
+              <span className="muted small">/ {fmt(MAX_ROUND_SCORE)}</span>
+            </div>
+            <div className="small muted">
+              {view.crowd.n <= 1
+                ? 'You’re the first cartographer today.'
+                : `${view.crowd.n} players pinned this one.`}
+            </div>
+          </div>
+          <button onClick={() => void next()}>
+            {view.done ? 'See result' : 'Next post'}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

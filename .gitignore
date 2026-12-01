@@ -1,0 +1,10 @@
+node_modules
+.DS_Store
+dist
+.env
+evals/results/*.json
+!evals/results/.gitkeep
+
+# Local planning notes and Claude settings, never pushed
+.claude/plan/
+.claude/settings.local.json

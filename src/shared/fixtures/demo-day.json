@@ -1,0 +1,4 @@
+{
+  "note": "CLUE_MODE=cached pool: real posts curated by hand (SFW, no spoilers, 6+ words, sub name and acronyms removed). Each entry: {sub, title, body, permalink}. Empty until a human fills it; the server then falls back to fake clues.",
+  "clues": []
+}

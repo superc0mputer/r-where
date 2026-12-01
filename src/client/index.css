@@ -1,0 +1,182 @@
+@import './tokens.css';
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--sea);
+  color: var(--ink);
+  font: 400 16px/1.4 var(--font);
+  -webkit-tap-highlight-color: transparent;
+}
+.screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.center {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+h1 {
+  font-size: 28px;
+  font-weight: 600;
+  margin: 0;
+}
+h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 14px;
+}
+.tiny {
+  font-size: 12px;
+}
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+  color: var(--muted);
+}
+.card {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: 12px 14px;
+}
+.clue-title {
+  font-size: 20px;
+  font-weight: 500;
+}
+.clue-body {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.chip {
+  display: inline-block;
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.map-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.map {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: var(--sea);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  touch-action: none;
+  cursor: crosshair;
+}
+.region {
+  fill: var(--land);
+}
+.region-label {
+  font: 600 16px var(--font);
+  fill: var(--muted);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.sub-dot {
+  fill: var(--ink);
+  opacity: 0.45;
+}
+.sub-label {
+  font: 400 11px var(--font);
+  fill: var(--ink);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.pin {
+  fill: var(--primary);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+.truth {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+.truth-label {
+  font: 600 15px var(--font);
+  fill: var(--accent);
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 4px;
+}
+.link {
+  stroke: var(--ink);
+  stroke-dasharray: 4 4;
+  stroke-width: 1.5;
+  opacity: 0.6;
+}
+.crowd {
+  fill: var(--crowd);
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+button {
+  font: 500 16px var(--font);
+  border-radius: 999px;
+  padding: 10px 20px;
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: var(--paper);
+  cursor: pointer;
+  min-height: 44px;
+}
+button.ghost {
+  background: transparent;
+  color: var(--primary);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.score {
+  font-size: 28px;
+  font-weight: 600;
+}
+.error {
+  color: var(--danger);
+}
+table.results {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+table.results td {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+table.results td:last-child {
+  text-align: right;
+}

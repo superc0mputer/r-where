@@ -1,0 +1,93 @@
+{
+  "version": "v0-handmade",
+  "note": "Our own hand-made draft atlas. Map space is 1000 x 700. Not derived from anvaka's data.",
+  "regions": [
+    {"id": "gaming", "name": "Gaming Peaks", "x": 180, "y": 170},
+    {"id": "tech", "name": "Silicon Coast", "x": 400, "y": 120},
+    {"id": "science", "name": "Isles of Learning", "x": 620, "y": 140},
+    {"id": "sports", "name": "Stadium Steppe", "x": 850, "y": 140},
+    {"id": "entertainment", "name": "Screen & Story", "x": 160, "y": 380},
+    {"id": "life", "name": "Advice Crossroads", "x": 400, "y": 350},
+    {"id": "money", "name": "Money & Work", "x": 630, "y": 330},
+    {"id": "travel", "name": "Roads & Routes", "x": 860, "y": 340},
+    {"id": "food", "name": "Kitchen Valley", "x": 180, "y": 580},
+    {"id": "home", "name": "Home & Hearth", "x": 400, "y": 580},
+    {"id": "hobbies", "name": "Maker's Bay", "x": 620, "y": 580},
+    {"id": "nature", "name": "Wild Woods", "x": 860, "y": 560}
+  ],
+  "subs": [
+    {"sub": "gaming", "region": "gaming", "x": 180, "y": 170},
+    {"sub": "pcgaming", "region": "gaming", "x": 235, "y": 130},
+    {"sub": "NintendoSwitch", "region": "gaming", "x": 125, "y": 135},
+    {"sub": "pokemon", "region": "gaming", "x": 100, "y": 195},
+    {"sub": "Minecraft", "region": "gaming", "x": 160, "y": 225},
+    {"sub": "leagueoflegends", "region": "gaming", "x": 240, "y": 210},
+
+    {"sub": "technology", "region": "tech", "x": 400, "y": 120},
+    {"sub": "programming", "region": "tech", "x": 445, "y": 80},
+    {"sub": "linux", "region": "tech", "x": 480, "y": 125},
+    {"sub": "buildapc", "region": "tech", "x": 325, "y": 105},
+    {"sub": "apple", "region": "tech", "x": 375, "y": 165},
+    {"sub": "Android", "region": "tech", "x": 440, "y": 165},
+
+    {"sub": "science", "region": "science", "x": 620, "y": 140},
+    {"sub": "space", "region": "science", "x": 670, "y": 95},
+    {"sub": "askscience", "region": "science", "x": 585, "y": 95},
+    {"sub": "history", "region": "science", "x": 690, "y": 180},
+    {"sub": "todayilearned", "region": "science", "x": 600, "y": 190},
+    {"sub": "explainlikeimfive", "region": "science", "x": 535, "y": 150},
+
+    {"sub": "nba", "region": "sports", "x": 825, "y": 95},
+    {"sub": "nfl", "region": "sports", "x": 885, "y": 95},
+    {"sub": "soccer", "region": "sports", "x": 910, "y": 150},
+    {"sub": "formula1", "region": "sports", "x": 870, "y": 205},
+    {"sub": "Fitness", "region": "sports", "x": 800, "y": 175},
+    {"sub": "running", "region": "sports", "x": 775, "y": 125},
+
+    {"sub": "movies", "region": "entertainment", "x": 160, "y": 380},
+    {"sub": "television", "region": "entertainment", "x": 210, "y": 345},
+    {"sub": "anime", "region": "entertainment", "x": 105, "y": 330},
+    {"sub": "Music", "region": "entertainment", "x": 110, "y": 425},
+    {"sub": "books", "region": "entertainment", "x": 205, "y": 430},
+
+    {"sub": "AmItheAsshole", "region": "life", "x": 400, "y": 350},
+    {"sub": "relationship_advice", "region": "life", "x": 445, "y": 395},
+    {"sub": "tifu", "region": "life", "x": 345, "y": 320},
+    {"sub": "LifeProTips", "region": "life", "x": 445, "y": 305},
+
+    {"sub": "personalfinance", "region": "money", "x": 630, "y": 330},
+    {"sub": "povertyfinance", "region": "money", "x": 595, "y": 380},
+    {"sub": "antiwork", "region": "money", "x": 675, "y": 375},
+    {"sub": "careerguidance", "region": "money", "x": 660, "y": 285},
+
+    {"sub": "cars", "region": "travel", "x": 870, "y": 300},
+    {"sub": "MechanicAdvice", "region": "travel", "x": 825, "y": 330},
+    {"sub": "travel", "region": "travel", "x": 885, "y": 380},
+    {"sub": "solotravel", "region": "travel", "x": 840, "y": 405},
+
+    {"sub": "Cooking", "region": "food", "x": 180, "y": 580},
+    {"sub": "AskCulinary", "region": "food", "x": 225, "y": 545},
+    {"sub": "Breadit", "region": "food", "x": 130, "y": 555},
+    {"sub": "Coffee", "region": "food", "x": 145, "y": 625},
+    {"sub": "EatCheapAndHealthy", "region": "food", "x": 225, "y": 625},
+
+    {"sub": "HomeImprovement", "region": "home", "x": 400, "y": 580},
+    {"sub": "Plumbing", "region": "home", "x": 445, "y": 610},
+    {"sub": "DIY", "region": "home", "x": 455, "y": 550},
+    {"sub": "InteriorDesign", "region": "home", "x": 345, "y": 550},
+    {"sub": "houseplants", "region": "home", "x": 360, "y": 625},
+    {"sub": "gardening", "region": "home", "x": 405, "y": 650},
+
+    {"sub": "woodworking", "region": "hobbies", "x": 575, "y": 565},
+    {"sub": "3Dprinting", "region": "hobbies", "x": 645, "y": 530},
+    {"sub": "lego", "region": "hobbies", "x": 675, "y": 585},
+    {"sub": "knitting", "region": "hobbies", "x": 600, "y": 625},
+    {"sub": "photography", "region": "hobbies", "x": 660, "y": 640},
+
+    {"sub": "aww", "region": "nature", "x": 860, "y": 560},
+    {"sub": "cats", "region": "nature", "x": 905, "y": 525},
+    {"sub": "dogs", "region": "nature", "x": 910, "y": 595},
+    {"sub": "birding", "region": "nature", "x": 815, "y": 610},
+    {"sub": "hiking", "region": "nature", "x": 815, "y": 520}
+  ]
+}

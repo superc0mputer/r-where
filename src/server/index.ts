@@ -1,0 +1,101 @@
+import { Hono } from 'hono';
+import { serve } from '@hono/node-server';
+import {
+  context,
+  createServer,
+  getServerPort,
+  reddit,
+  redis,
+} from '@devvit/web/server';
+import type { UiResponse, TriggerResponse } from '@devvit/web/shared';
+import { createApi } from './app';
+import { createGame } from './game';
+import { devvitStore } from './store/redis';
+import { liveSource } from './clues/live';
+import { parseMode, sourcesFor } from './sources';
+import { dayIdFor } from '../shared/day';
+
+/**
+ * Devvit entry. Clue mode lives in Redis key `config:clueMode` (fake|cached|live),
+ * default fake until docs/adr/0003 says otherwise for the demo sub.
+ */
+const live = liveSource(async (sub) =>
+  (
+    await reddit
+      .getTopPosts({ subredditName: sub, timeframe: 'day', limit: 10 })
+      .all()
+  ).map((p) => ({
+    id: p.id,
+    title: p.title,
+    body: p.body,
+    permalink: p.permalink,
+    nsfw: p.nsfw,
+    spoiler: p.spoiler,
+    stickied: p.stickied,
+    removed: p.removed,
+    distinguishedBy: p.distinguishedBy,
+  })),
+);
+
+const gameFor = async () => {
+  const mode = parseMode((await redis.get('config:clueMode')) ?? undefined);
+  return createGame(devvitStore(), sourcesFor(mode, live));
+};
+
+const createDailyPost = async () => {
+  const dayId = dayIdFor(new Date());
+  await (await gameFor()).ensureDay(dayId);
+  return await reddit.submitCustomPost({
+    title: `r/where · ${dayId} · 5 posts, 5 pins`,
+  });
+};
+
+const app = new Hono();
+
+app.route(
+  '/api',
+  createApi({
+    game: gameFor,
+    username: async () => (await reddit.getCurrentUsername()) ?? 'anonymous',
+  }),
+);
+
+app.post('/internal/menu/post-create', async (c) => {
+  try {
+    const post = await createDailyPost();
+    return c.json<UiResponse>({
+      navigateTo: `https://reddit.com/r/${context.subredditName}/comments/${post.id}`,
+    });
+  } catch (err) {
+    console.error('post-create failed', err);
+    return c.json<UiResponse>({ showToast: 'Could not create the post' }, 400);
+  }
+});
+
+app.post('/internal/scheduler/daily-post', async (c) => {
+  try {
+    const post = await createDailyPost();
+    return c.json({ status: 'ok', postId: post.id });
+  } catch (err) {
+    console.error('daily-post failed', err);
+    return c.json({ status: 'error' }, 500);
+  }
+});
+
+app.post('/internal/triggers/on-app-install', async (c) => {
+  try {
+    const post = await createDailyPost();
+    return c.json<TriggerResponse>({
+      status: 'success',
+      message: `Created ${post.id}`,
+    });
+  } catch (err) {
+    console.error('install post failed', err);
+    return c.json<TriggerResponse>(
+      { status: 'error', message: 'Failed to create post' },
+      400,
+    );
+  }
+});
+
+serve({ fetch: app.fetch, createServer, port: getServerPort() });

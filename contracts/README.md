@@ -1,0 +1,22 @@
+# Contracts
+
+The only interface between the client lane and the server lane.
+
+| What | Where |
+|---|---|
+| Types for every call | [`src/shared/api.ts`](../src/shared/api.ts) |
+| One example per call (type-checked in CI) | [`src/shared/examples.ts`](../src/shared/examples.ts) |
+| Atlas format `{version, regions[{id,name,x,y}], subs[{sub,region,x,y}]}` | [`src/shared/atlas.json`](../src/shared/atlas.json) |
+
+Endpoints (all under `/api`, user comes from Reddit, never from the body):
+
+| Call | Request | Response |
+|---|---|---|
+| `GET /api/health` | | `{ok: true}` |
+| `GET /api/day[?dayId=]` | | `DayResponse`: today's 5 clues without answers, my results so far, streak |
+| `POST /api/guess` | `GuessRequest {dayId, round, x, y}` | `GuessResponse`: truth, distance, score, crowd pins, done |
+| `GET /api/result?dayId=` | | `ResultResponse`: total, rank, players, streak (409 `not_finished` before round 5) |
+
+Errors: `ErrorResponse {type:'error', code, message}` with 400/404/409/500.
+
+Changing anything here needs an ADR in `docs/adr/` and the architect's OK (AGENTS.md).

@@ -1,0 +1,227 @@
+import type {
+  ClueMode,
+  CrowdView,
+  DayResponse,
+  GuessRequest,
+  GuessResponse,
+  GuessResult,
+  ResultResponse,
+} from '../shared/api';
+import { ATLAS, findSub } from '../shared/atlas';
+import type { Clue } from '../shared/clue';
+import { toView } from '../shared/clue';
+import {
+  CROWD_SAMPLE,
+  MAP_H,
+  MAP_W,
+  MAX_DAY_SCORE,
+  ROUNDS_PER_DAY,
+} from '../shared/constants';
+import { previousDayId } from '../shared/day';
+import { pickPlaylist } from '../shared/playlist';
+import { distance, nearestSub, scoreFor } from '../shared/scoring';
+import type { ClueSource, Store } from './ports';
+
+export type StoredDay = {
+  dayId: string;
+  mode: ClueMode;
+  createdAt: string;
+  clues: Clue[];
+};
+
+export class GameError extends Error {
+  constructor(
+    readonly code:
+      | 'bad_request'
+      | 'not_found'
+      | 'already_guessed'
+      | 'out_of_order'
+      | 'not_finished',
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const k = {
+  day: (d: string) => `day:${d}`,
+  results: (d: string, u: string) => `results:${d}:${u}`,
+  crowd: (d: string, r: number) => `crowd:${d}:${r}`,
+  board: (d: string) => `board:${d}`,
+  streak: (u: string) => `streak:${u}`,
+};
+
+export type Game = ReturnType<typeof createGame>;
+
+/**
+ * The game engine. Pure logic over the Store and ClueSource ports, so tests and
+ * the local preview run the same code as Devvit.
+ * `sources` are tried in order (e.g. live, cached, fake) until one fills a day.
+ */
+export const createGame = (store: Store, sources: ClueSource[]) => {
+  const ensureDay = async (dayId: string): Promise<StoredDay> => {
+    const existing = await store.get(k.day(dayId));
+    if (existing) return JSON.parse(existing) as StoredDay;
+    for (const source of sources) {
+      let pool: Clue[] = [];
+      try {
+        pool = await source.candidates(dayId);
+      } catch (err) {
+        console.error(`clue source ${source.mode} failed`, err);
+      }
+      const clues = pickPlaylist(pool, dayId);
+      if (clues.length === ROUNDS_PER_DAY) {
+        const day: StoredDay = {
+          dayId,
+          mode: source.mode,
+          createdAt: new Date().toISOString(),
+          clues,
+        };
+        await store.set(k.day(dayId), JSON.stringify(day));
+        return day;
+      }
+    }
+    throw new Error(`no clue source could fill ${dayId}`);
+  };
+
+  const getResults = async (
+    dayId: string,
+    user: string,
+  ): Promise<GuessResult[]> => {
+    const raw = await store.get(k.results(dayId, user));
+    return raw ? (JSON.parse(raw) as GuessResult[]) : [];
+  };
+
+  const getStreak = async (user: string): Promise<number> => {
+    const s = await store.hGetAll(k.streak(user));
+    return s.count ? Number(s.count) : 0;
+  };
+
+  const bumpStreak = async (user: string, dayId: string): Promise<number> => {
+    const s = await store.hGetAll(k.streak(user));
+    if (s.last === dayId) return Number(s.count ?? 1);
+    const count =
+      s.last === previousDayId(dayId) ? Number(s.count ?? 0) + 1 : 1;
+    await store.hSet(k.streak(user), { last: dayId, count: String(count) });
+    return count;
+  };
+
+  const crowdFor = async (
+    dayId: string,
+    round: number,
+    user: string,
+  ): Promise<CrowdView> => {
+    const all = await store.hGetAll(k.crowd(dayId, round));
+    const pins = Object.entries(all)
+      .filter(([u]) => u !== user)
+      .slice(-CROWD_SAMPLE)
+      .map(([, v]) => {
+        const [x, y] = v.split(',').map(Number);
+        return { x: x ?? 0, y: y ?? 0 };
+      });
+    return { n: Object.keys(all).length, pins };
+  };
+
+  return {
+    ensureDay,
+
+    async day(dayId: string, user: string): Promise<DayResponse> {
+      const d = await ensureDay(dayId);
+      return {
+        type: 'day',
+        dayId,
+        atlasVersion: ATLAS.version,
+        rounds: d.clues.map(toView),
+        me: {
+          username: user,
+          streak: await getStreak(user),
+          results: await getResults(dayId, user),
+        },
+      };
+    },
+
+    async guess(req: GuessRequest, user: string): Promise<GuessResponse> {
+      const { dayId, round, x, y } = req;
+      if (
+        ![round, x, y].every(Number.isFinite) ||
+        x < 0 ||
+        y < 0 ||
+        x > MAP_W ||
+        y > MAP_H
+      ) {
+        throw new GameError('bad_request', 'Pin must be inside the map.');
+      }
+      const d = await ensureDay(dayId);
+      const clue = d.clues[round];
+      if (!clue) throw new GameError('not_found', `No round ${round} today.`);
+      const results = await getResults(dayId, user);
+      if (results.some((r) => r.round === round)) {
+        throw new GameError(
+          'already_guessed',
+          `Round ${round} already has your pin.`,
+        );
+      }
+      if (round !== results.length) {
+        throw new GameError(
+          'out_of_order',
+          `Play round ${results.length} first.`,
+        );
+      }
+      const truth = findSub(clue.sub);
+      if (!truth) throw new Error(`clue sub ${clue.sub} not on atlas`);
+      const pin = { x: Math.round(x), y: Math.round(y) };
+      const dist = distance(pin, truth);
+      const result: GuessResult = {
+        round,
+        pin,
+        truth: { sub: truth.sub, region: truth.region, x: truth.x, y: truth.y },
+        nearest: nearestSub(pin).sub,
+        distance: Math.round(dist),
+        score: scoreFor(dist),
+      };
+      const next = [...results, result];
+      await store.set(k.results(dayId, user), JSON.stringify(next));
+      await store.hSet(k.crowd(dayId, round), { [user]: `${pin.x},${pin.y}` });
+      const done = next.length === d.clues.length;
+      if (done) {
+        await store.zAdd(
+          k.board(dayId),
+          user,
+          next.reduce((s, r) => s + r.score, 0),
+        );
+        await bumpStreak(user, dayId);
+      }
+      return {
+        type: 'guess',
+        result,
+        crowd: await crowdFor(dayId, round, user),
+        done,
+      };
+    },
+
+    async result(dayId: string, user: string): Promise<ResultResponse> {
+      const d = await ensureDay(dayId);
+      const results = await getResults(dayId, user);
+      if (results.length < d.clues.length) {
+        throw new GameError(
+          'not_finished',
+          'Finish all rounds to see your result.',
+        );
+      }
+      const [rankAsc, players] = await Promise.all([
+        store.zRank(k.board(dayId), user),
+        store.zCard(k.board(dayId)),
+      ]);
+      return {
+        type: 'result',
+        dayId,
+        total: results.reduce((s, r) => s + r.score, 0),
+        maxTotal: MAX_DAY_SCORE,
+        rank: rankAsc === undefined ? players : players - rankAsc,
+        players,
+        streak: await getStreak(user),
+        results,
+      };
+    },
+  };
+};

@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scoreFor, nearestSub, EXACT_RADIUS } from '../src/shared/scoring';
+import { redact } from '../src/shared/redact';
+import { pickPlaylist } from '../src/shared/playlist';
+import { findSub } from '../src/shared/atlas';
+import { previousDayId } from '../src/shared/day';
+import { SAMPLE_CLUES } from '../src/shared/fixtures/sample-clues';
+import { MAX_ROUND_SCORE, ROUNDS_PER_DAY } from '../src/shared/constants';
+
+void test('score: exact hit is max, decays with distance, never negative', () => {
+  assert.equal(scoreFor(0), MAX_ROUND_SCORE);
+  assert.equal(scoreFor(EXACT_RADIUS - 1), MAX_ROUND_SCORE);
+  assert.ok(scoreFor(100) > scoreFor(300));
+  assert.ok(scoreFor(5000) >= 0);
+});
+
+void test('nearestSub finds the sub under the pin', () => {
+  const s = findSub('Plumbing')!;
+  assert.equal(nearestSub({ x: s.x + 1, y: s.y }).sub, 'Plumbing');
+});
+
+void test('redact hides sub names and acronyms', () => {
+  assert.equal(
+    redact('AITA for leaving r/AmItheAsshole?', 'AmItheAsshole'),
+    '… for leaving …?',
+  );
+  assert.equal(redact('TIL bread rises', 'Breadit'), '… bread rises');
+  assert.equal(redact('Breadit crumb help', 'Breadit'), '… crumb help');
+  assert.equal(redact('The castle is done', 'lego'), 'The castle is done');
+});
+
+void test('playlist: deterministic, 5 rounds, unique subs, all on atlas', () => {
+  const a = pickPlaylist(SAMPLE_CLUES, '2026-12-02');
+  const b = pickPlaylist(SAMPLE_CLUES, '2026-12-02');
+  assert.deepEqual(a, b);
+  assert.equal(a.length, ROUNDS_PER_DAY);
+  assert.equal(new Set(a.map((c) => c.sub)).size, ROUNDS_PER_DAY);
+  assert.ok(a.every((c) => findSub(c.sub)));
+  assert.notDeepEqual(pickPlaylist(SAMPLE_CLUES, '2026-12-03'), a);
+});
+
+void test('every sample clue sub is on the atlas', () => {
+  for (const c of SAMPLE_CLUES) assert.ok(findSub(c.sub), c.sub);
+});
+
+void test('previousDayId crosses month boundaries', () => {
+  assert.equal(previousDayId('2026-12-01'), '2026-11-30');
+});

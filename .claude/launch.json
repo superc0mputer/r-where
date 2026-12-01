@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "preview", "runtimeExecutable": "./node_modules/.bin/tsx", "runtimeArgs": ["scripts/preview.ts"], "port": 5174 }
+  ]
+}

@@ -54,3 +54,12 @@ void test('first player: the crowd count includes your own pin', async () => {
   assert.equal(isFirstPlayer(0), true);
   assert.equal(isFirstPlayer(2), false);
 });
+
+void test('first-pin hint shows only on the first round until the first pin', async () => {
+  const { showFirstPinHint } = await import('../src/shared/onboarding');
+  assert.equal(showFirstPinHint(0, 0, false), true);
+  assert.equal(showFirstPinHint(0, 0, true), false);
+  assert.equal(showFirstPinHint(1, 1, false), false);
+  // Came back after playing round 1 on another device: no hint.
+  assert.equal(showFirstPinHint(2, 2, false), false);
+});

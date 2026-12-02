@@ -78,9 +78,24 @@ h2 {
   color: var(--muted);
 }
 .map-wrap {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
+}
+.hint {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  pointer-events: none;
+  white-space: nowrap;
 }
 .map {
   width: 100%;

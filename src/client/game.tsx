@@ -10,6 +10,7 @@ import type {
   ResultResponse,
 } from '../shared/api';
 import { MAX_ROUND_SCORE } from '../shared/constants';
+import { FIRST_PIN_HINT, showFirstPinHint } from '../shared/onboarding';
 import { api, ApiError } from './api';
 import { isFirstPlayer } from '../shared/crowd';
 import { AtlasMap } from './components/AtlasMap';
@@ -164,6 +165,12 @@ export const App = () => {
         {clue.body && <div className="clue-body">{clue.body}</div>}
       </div>
       <div className="map-wrap">
+        {view.kind === 'play' &&
+          showFirstPinHint(day.me.results.length, round, view.pin !== null) && (
+            <div className="hint" role="status">
+              {FIRST_PIN_HINT}
+            </div>
+          )}
         <AtlasMap
           pin={view.kind === 'play' ? view.pin : null}
           reveal={view.kind === 'reveal' ? view.result : null}
@@ -173,9 +180,11 @@ export const App = () => {
       </div>
       {view.kind === 'play' ? (
         <div className="actions">
-          <span className="small muted">
-            {view.pin ? 'Tap again to move it.' : 'Tap where this was posted.'}
-          </span>
+          {view.pin ? (
+            <span className="small muted">Tap again to move it.</span>
+          ) : (
+            <span />
+          )}
           <button
             disabled={!view.pin || view.busy}
             onClick={() => void lockPin()}

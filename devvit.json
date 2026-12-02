@@ -4,14 +4,25 @@
   "post": {
     "dir": "dist/client",
     "entrypoints": {
-      "default": { "inline": true, "entry": "splash.html" },
-      "game": { "entry": "game.html" }
+      "default": {
+        "inline": true,
+        "entry": "splash.html"
+      },
+      "game": {
+        "entry": "game.html"
+      }
     }
   },
-  "server": { "dir": "dist/server", "entry": "index.cjs" },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
   "permissions": {
     "redis": true,
-    "reddit": { "enable": true, "scope": "user" }
+    "reddit": {
+      "enable": true,
+      "scope": "user"
+    }
   },
   "menu": {
     "items": [
@@ -21,14 +32,32 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
+      },
+      {
+        "label": "r/where: clue mode",
+        "description": "Shows and sets where new days get their clues",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/clue-mode"
       }
     ]
   },
+  "forms": {
+    "clueMode": "/internal/form/clue-mode"
+  },
   "scheduler": {
     "tasks": {
-      "daily-post": { "endpoint": "/internal/scheduler/daily-post", "cron": "0 0 * * *" }
+      "daily-post": {
+        "endpoint": "/internal/scheduler/daily-post",
+        "cron": "0 0 * * *"
+      }
     }
   },
-  "triggers": { "onAppInstall": "/internal/triggers/on-app-install" },
-  "scripts": { "dev": "vite build --watch", "build": "vite build" }
+  "triggers": {
+    "onAppInstall": "/internal/triggers/on-app-install"
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build"
+  }
 }

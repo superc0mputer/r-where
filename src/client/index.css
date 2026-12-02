@@ -82,6 +82,10 @@ h2 {
   flex: 1;
   min-height: 0;
   display: flex;
+  /* Border lives here, not on the SVG, so the SVG's box is exactly its viewport for tap maths. */
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  overflow: hidden;
 }
 .hint {
   position: absolute;
@@ -102,8 +106,6 @@ h2 {
   height: 100%;
   display: block;
   background: var(--sea);
-  border: 1px solid var(--border);
-  border-radius: var(--r-card);
   touch-action: none;
   cursor: crosshair;
 }

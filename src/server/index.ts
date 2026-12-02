@@ -77,9 +77,18 @@ app.post('/internal/menu/clue-mode', async (c) =>
 );
 
 app.post('/internal/form/clue-mode', async (c) => {
+  // The menu is moderator-only, but the form endpoint changes app config: check again.
+  const user = await reddit.getCurrentUser();
+  const sub = context.subredditName;
+  const isMod =
+    !!user &&
+    !!sub &&
+    (await user.getModPermissionsForSubreddit(sub)).length > 0;
+  if (!isMod)
+    return c.json<UiResponse>({ showToast: 'Only moderators can do that' });
   const body: { mode?: unknown } = await c.req.json();
   const mode = modeFromForm(body.mode);
-  if (!mode) return c.json<UiResponse>({ showToast: 'Pick a clue mode' }, 400);
+  if (!mode) return c.json<UiResponse>({ showToast: 'Pick a clue mode' });
   await setClueMode(store, mode);
   return c.json<UiResponse>({
     showToast: {

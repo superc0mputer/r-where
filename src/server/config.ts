@@ -1,11 +1,10 @@
 import type { ClueMode } from '../shared/api';
 import type { Store } from './ports';
-import { parseMode } from './sources';
+import type { ShowForm } from '@devvit/web/shared';
+import { CLUE_MODES, parseMode } from './sources';
 
 /** Redis key for the clue mode on Devvit (docs/adr/0003). */
 export const CLUE_MODE_KEY = 'config:clueMode';
-
-const MODES: ClueMode[] = ['fake', 'cached', 'live'];
 
 export const getClueMode = async (store: Store): Promise<ClueMode> =>
   parseMode(await store.get(CLUE_MODE_KEY));
@@ -21,10 +20,12 @@ export const setClueMode = async (
 /** Reads the mode from a Devvit select field value (an array of strings). */
 export const modeFromForm = (value: unknown): ClueMode | undefined => {
   const raw = Array.isArray(value) ? value[0] : value;
-  return MODES.find((m) => m === raw);
+  return CLUE_MODES.find((m) => m === raw);
 };
 
-export const clueModeForm = (current: ClueMode) => ({
+export const clueModeForm = (
+  current: ClueMode,
+): ShowForm<{ mode: string[] }> => ({
   name: 'clueMode',
   form: {
     title: 'r/where clue mode',
@@ -32,7 +33,7 @@ export const clueModeForm = (current: ClueMode) => ({
     acceptLabel: 'Save',
     fields: [
       {
-        type: 'select' as const,
+        type: 'select',
         name: 'mode',
         label: 'Clue mode',
         required: true,

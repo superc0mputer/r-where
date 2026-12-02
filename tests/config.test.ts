@@ -32,9 +32,9 @@ void test('form value parsing accepts only known modes', () => {
   assert.equal(modeFromForm('cached'), 'cached');
   assert.equal(modeFromForm(['nope']), undefined);
   assert.equal(modeFromForm(undefined), undefined);
-  assert.deepEqual(clueModeForm('cached').form.fields[0]?.defaultValue, [
-    'cached',
-  ]);
+  const field = clueModeForm('cached').form.fields[0];
+  assert.ok(field?.type === 'select');
+  assert.deepEqual(field.defaultValue, ['cached']);
 });
 
 void test('switching mode leaves a made day fixed and applies to the next day', async () => {

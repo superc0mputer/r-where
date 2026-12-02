@@ -29,6 +29,20 @@ export type StoredDay = {
   clues: Clue[];
 };
 
+const isStoredDay = (d: unknown): d is StoredDay =>
+  typeof d === 'object' &&
+  d !== null &&
+  'dayId' in d &&
+  typeof d.dayId === 'string' &&
+  'clues' in d &&
+  Array.isArray(d.clues);
+
+const parseDay = (raw: string): StoredDay => {
+  const d: unknown = JSON.parse(raw);
+  if (!isStoredDay(d)) throw new Error('stored day is malformed');
+  return d;
+};
+
 export class GameError extends Error {
   constructor(
     readonly code:
@@ -61,7 +75,7 @@ export type Game = ReturnType<typeof createGame>;
 export const createGame = (store: Store, sources: ClueSource[]) => {
   const ensureDay = async (dayId: string): Promise<StoredDay> => {
     const existing = await store.get(k.day(dayId));
-    if (existing) return JSON.parse(existing) as StoredDay;
+    if (existing) return parseDay(existing);
     for (const source of sources) {
       let pool: Clue[] = [];
       try {
@@ -82,10 +96,9 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
           k.day(dayId),
           JSON.stringify(day),
         );
-        return JSON.parse(stored) as StoredDay;
+        return parseDay(stored);
       }
     }
-    console.error(`no clue source could fill ${dayId}`);
     throw new Error(`no clue source could fill ${dayId}`);
   };
 

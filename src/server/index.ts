@@ -5,15 +5,15 @@ import {
   createServer,
   getServerPort,
   reddit,
-  redis,
 } from '@devvit/web/server';
 import type { UiResponse, TriggerResponse } from '@devvit/web/shared';
 import { createApi } from './app';
 import { createGame } from './game';
 import { devvitStore } from './store/redis';
 import { liveSource } from './clues/live';
-import { parseMode, sourcesFor } from './sources';
+import { sourcesFor } from './sources';
 import { dayIdFor } from '../shared/day';
+import { clueModeForm, getClueMode, modeFromForm, setClueMode } from './config';
 
 /**
  * Devvit entry. Clue mode lives in Redis key `config:clueMode` (fake|cached|live),
@@ -37,10 +37,10 @@ const live = liveSource(async (sub) =>
   })),
 );
 
-const gameFor = async () => {
-  const mode = parseMode((await redis.get('config:clueMode')) ?? undefined);
-  return createGame(devvitStore(), sourcesFor(mode, live));
-};
+const store = devvitStore();
+
+const gameFor = async () =>
+  createGame(store, sourcesFor(await getClueMode(store), live));
 
 const createDailyPost = async () => {
   const dayId = dayIdFor(new Date());
@@ -70,6 +70,32 @@ app.post('/internal/menu/post-create', async (c) => {
     console.error('post-create failed', err);
     return c.json<UiResponse>({ showToast: 'Could not create the post' }, 400);
   }
+});
+
+app.post('/internal/menu/clue-mode', async (c) =>
+  c.json<UiResponse>({ showForm: clueModeForm(await getClueMode(store)) }),
+);
+
+app.post('/internal/form/clue-mode', async (c) => {
+  // The menu is moderator-only, but the form endpoint changes app config: check again.
+  const user = await reddit.getCurrentUser();
+  const sub = context.subredditName;
+  const isMod =
+    !!user &&
+    !!sub &&
+    (await user.getModPermissionsForSubreddit(sub)).length > 0;
+  if (!isMod)
+    return c.json<UiResponse>({ showToast: 'Only moderators can do that' });
+  const body: { mode?: unknown } = await c.req.json();
+  const mode = modeFromForm(body.mode);
+  if (!mode) return c.json<UiResponse>({ showToast: 'Pick a clue mode' });
+  await setClueMode(store, mode);
+  return c.json<UiResponse>({
+    showToast: {
+      text: `Clue mode: ${mode}. Applies from the next new day.`,
+      appearance: 'success',
+    },
+  });
 });
 
 app.post('/internal/scheduler/daily-post', async (c) => {

@@ -15,5 +15,7 @@ export const sourcesFor = (mode: ClueMode, live?: ClueSource): ClueSource[] => {
   return chain;
 };
 
-export const parseMode = (s: string | undefined): ClueMode =>
-  s === 'live' || s === 'cached' ? s : 'fake';
+export const CLUE_MODES: ClueMode[] = ['fake', 'cached', 'live'];
+
+export const parseMode = (s: unknown): ClueMode =>
+  CLUE_MODES.find((m) => m === s) ?? 'fake';

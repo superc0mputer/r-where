@@ -180,9 +180,11 @@ export const App = () => {
       </div>
       {view.kind === 'play' ? (
         <div className="actions">
-          <span className="small muted">
-            {view.pin ? 'Tap again to move it.' : ''}
-          </span>
+          {view.pin ? (
+            <span className="small muted">Tap again to move it.</span>
+          ) : (
+            <span />
+          )}
           <button
             disabled={!view.pin || view.busy}
             onClick={() => void lockPin()}

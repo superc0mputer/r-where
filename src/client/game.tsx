@@ -12,6 +12,7 @@ import type {
 import { MAX_ROUND_SCORE } from '../shared/constants';
 import { api, ApiError } from './api';
 import { AtlasMap } from './components/AtlasMap';
+import { EmptyCrowd, ErrorState, Loading } from './components/States';
 
 type View =
   | { kind: 'loading' }
@@ -68,14 +69,9 @@ export const App = () => {
   }, []);
 
   if (view.kind === 'loading')
-    return <div className="screen center muted">Unfolding today’s map…</div>;
+    return <Loading label="Unfolding today’s map…" />;
   if (view.kind === 'error')
-    return (
-      <div className="screen center">
-        <p className="error">{view.message}</p>
-        <button onClick={retry}>Try again</button>
-      </div>
-    );
+    return <ErrorState message={view.message} onRetry={retry} />;
 
   if (view.kind === 'done') {
     const r = view.result;
@@ -112,7 +108,7 @@ export const App = () => {
   const clue = day.rounds[round];
   if (!clue)
     return (
-      <div className="screen center error">Missing round {round + 1}.</div>
+      <ErrorState message={`Missing round ${round + 1}.`} onRetry={retry} />
     );
 
   const lockPin = async () => {
@@ -176,7 +172,7 @@ export const App = () => {
             disabled={!view.pin || view.busy}
             onClick={() => void lockPin()}
           >
-            Lock pin
+            {view.busy ? 'Placing…' : 'Lock pin'}
           </button>
         </div>
       ) : (
@@ -186,11 +182,13 @@ export const App = () => {
               {fmt(view.result.score)}{' '}
               <span className="muted small">/ {fmt(MAX_ROUND_SCORE)}</span>
             </div>
-            <div className="small muted">
-              {view.crowd.n <= 1
-                ? 'You’re the first cartographer today.'
-                : `${view.crowd.n} players pinned this one.`}
-            </div>
+            {view.crowd.n <= 1 ? (
+              <EmptyCrowd />
+            ) : (
+              <div className="small muted">
+                {view.crowd.n} players pinned this one.
+              </div>
+            )}
           </div>
           <button onClick={() => void next()}>
             {view.done ? 'See result' : 'Next post'}

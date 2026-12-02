@@ -77,10 +77,15 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
           createdAt: new Date().toISOString(),
           clues,
         };
-        await store.set(k.day(dayId), JSON.stringify(day));
-        return day;
+        // Two requests can build a day at once: the first write wins, both return it.
+        const stored = await store.setIfAbsent(
+          k.day(dayId),
+          JSON.stringify(day),
+        );
+        return JSON.parse(stored) as StoredDay;
       }
     }
+    console.error(`no clue source could fill ${dayId}`);
     throw new Error(`no clue source could fill ${dayId}`);
   };
 

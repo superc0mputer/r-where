@@ -9,6 +9,12 @@ export const memoryStore = (): Store => {
   return {
     get: async (k) => kv.get(k),
     set: async (k, v) => void kv.set(k, v),
+    setIfAbsent: async (k, v) => {
+      const had = kv.get(k);
+      if (had !== undefined) return had;
+      kv.set(k, v);
+      return v;
+    },
     hSet: async (k, fields) => {
       const h = hash(k);
       for (const [f, v] of Object.entries(fields)) h.set(f, v);

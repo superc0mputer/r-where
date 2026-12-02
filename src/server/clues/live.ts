@@ -45,27 +45,40 @@ export const toClue = (p: PostLike, sub: string): Clue => {
   };
 };
 
+export type SubPost = { sub: string; post: PostLike };
+
 /**
- * Yesterday's top posts from atlas subs. `subsPerDay` bounds API calls; the
- * day's seed picks which subs are asked (see playlist.ts for the final pick).
+ * The raw posts a day starts from: the day's seed picks `subsPerDay` atlas subs
+ * and asks each for its top posts. No filter, no redaction. Both `liveSource`
+ * and the eval baseline start here, so they compare on the same inputs.
  */
+export const rawCandidates = async (
+  topPosts: TopPostsFn,
+  dayId: string,
+  subsPerDay = 15,
+): Promise<SubPost[]> => {
+  const rand = mulberry32(hashString(`live:${dayId}`));
+  const subs = ATLAS.subs
+    .map((s) => ({ s, k: rand() }))
+    .sort((a, b) => a.k - b.k)
+    .slice(0, subsPerDay)
+    .map((x) => x.s.sub);
+  const lists = await Promise.allSettled(
+    subs.map(async (sub) =>
+      (await topPosts(sub)).map((post) => ({ sub, post })),
+    ),
+  );
+  return lists.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+};
+
+/** Yesterday's top posts from atlas subs, filtered and redacted (playlist.ts makes the final pick). */
 export const liveSource = (
   topPosts: TopPostsFn,
   subsPerDay = 15,
 ): ClueSource => ({
   mode: 'live',
-  candidates: async (dayId) => {
-    const rand = mulberry32(hashString(`live:${dayId}`));
-    const subs = ATLAS.subs
-      .map((s) => ({ s, k: rand() }))
-      .sort((a, b) => a.k - b.k)
-      .slice(0, subsPerDay)
-      .map((x) => x.s);
-    const lists = await Promise.allSettled(
-      subs.map(async (s) =>
-        (await topPosts(s.sub)).filter(isUsable).map((p) => toClue(p, s.sub)),
-      ),
-    );
-    return lists.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-  },
+  candidates: async (dayId) =>
+    (await rawCandidates(topPosts, dayId, subsPerDay))
+      .filter((p) => isUsable(p.post))
+      .map((p) => toClue(p.post, p.sub)),
 });

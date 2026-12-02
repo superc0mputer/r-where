@@ -82,6 +82,10 @@ h2 {
   flex: 1;
   min-height: 0;
   display: flex;
+  /* Border lives here, not on the SVG, so the SVG's box is exactly its viewport for tap maths. */
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  overflow: hidden;
 }
 .hint {
   position: absolute;
@@ -102,8 +106,6 @@ h2 {
   height: 100%;
   display: block;
   background: var(--sea);
-  border: 1px solid var(--border);
-  border-radius: var(--r-card);
   touch-action: none;
   cursor: crosshair;
 }
@@ -111,7 +113,8 @@ h2 {
   fill: var(--land);
 }
 .region-label {
-  font: 600 16px var(--font);
+  font-family: var(--font);
+  font-weight: 600;
   fill: var(--muted);
   opacity: 0.85;
   pointer-events: none;
@@ -121,31 +124,35 @@ h2 {
   opacity: 0.45;
 }
 .sub-label {
-  font: 400 11px var(--font);
+  font-family: var(--font);
   fill: var(--ink);
   opacity: 0.7;
   pointer-events: none;
 }
 .pin {
+  vector-effect: non-scaling-stroke;
   fill: var(--primary);
   stroke: var(--paper);
   stroke-width: 2;
 }
 .truth {
+  vector-effect: non-scaling-stroke;
   fill: var(--accent);
   stroke: var(--paper);
   stroke-width: 2;
 }
 .truth-label {
-  font: 600 15px var(--font);
+  font-family: var(--font);
+  font-weight: 600;
   fill: var(--accent);
   paint-order: stroke;
   stroke: var(--paper);
   stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
 }
 .link {
+  vector-effect: non-scaling-stroke;
   stroke: var(--ink);
-  stroke-dasharray: 4 4;
   stroke-width: 1.5;
   opacity: 0.6;
 }

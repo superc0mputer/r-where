@@ -7,6 +7,16 @@ import { findSub } from '../src/shared/atlas';
 import { previousDayId } from '../src/shared/day';
 import { SAMPLE_CLUES } from '../src/shared/fixtures/sample-clues';
 import { MAX_ROUND_SCORE, ROUNDS_PER_DAY } from '../src/shared/constants';
+import {
+  MAX_ZOOM,
+  WHOLE_MAP,
+  fitPoints,
+  gestureStep,
+  panBy,
+  screenToMap,
+  showSubLabels,
+  zoomAt,
+} from '../src/shared/camera';
 
 void test('score: exact hit is max, decays with distance, never negative', () => {
   assert.equal(scoreFor(0), MAX_ROUND_SCORE);
@@ -64,20 +74,50 @@ void test('first-pin hint shows only on the first round until the first pin', as
   assert.equal(showFirstPinHint(2, 2, false), false);
 });
 
-void test('camera: zoom keeps the anchor point fixed and stays inside the map', async () => {
-  const cam = await import('../src/shared/camera');
-  const z = cam.zoomAt(cam.WHOLE_MAP, { x: 500, y: 350 }, 2);
-  assert.equal(z.k, 2);
-  assert.deepEqual({ x: z.x, y: z.y }, { x: 250, y: 175 });
-  // Anchor stays under the same relative screen spot.
-  const rel = (c: { x: number; y: number; k: number }, px: number) =>
-    (px - c.x) * c.k;
-  assert.equal(rel(z, 500), rel(cam.WHOLE_MAP, 500));
-  assert.equal(cam.zoomAt(cam.WHOLE_MAP, { x: 0, y: 0 }, 100).k, cam.MAX_ZOOM);
-  assert.deepEqual(cam.zoomAt(z, { x: 10, y: 10 }, 0.01), cam.WHOLE_MAP);
-  assert.deepEqual(cam.panBy(cam.WHOLE_MAP, 50, 50), cam.WHOLE_MAP);
-  const edge = cam.panBy(z, 10_000, 10_000);
-  assert.deepEqual(edge, { k: 2, x: 500, y: 350 });
-  assert.equal(cam.showSubLabels(cam.WHOLE_MAP), false);
-  assert.equal(cam.showSubLabels(z), true);
+void test('camera: zoom keeps the anchor point fixed and stays inside the map', () => {
+  const z = zoomAt(WHOLE_MAP, { x: 500, y: 350 }, 2);
+  assert.deepEqual(z, { k: 2, x: 250, y: 175 });
+  assert.equal(zoomAt(WHOLE_MAP, { x: 0, y: 0 }, 100).k, MAX_ZOOM);
+  assert.deepEqual(zoomAt(z, { x: 10, y: 10 }, 0.01), WHOLE_MAP);
+  assert.deepEqual(panBy(WHOLE_MAP, 50, 50), WHOLE_MAP);
+  assert.deepEqual(panBy(z, 10_000, 10_000), { k: 2, x: 500, y: 350 });
+  assert.equal(showSubLabels(WHOLE_MAP), false);
+  assert.equal(showSubLabels(z), true);
+});
+
+// A phone-shaped map box: 340 x 600 px, so the 1000 x 700 map is letterboxed.
+const rect = { left: 10, top: 100, width: 340, height: 600 };
+const close = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6;
+
+void test('camera: screenToMap handles the letterbox', () => {
+  // Centre of the box is the centre of the map at any zoom.
+  const mid = { x: 10 + 170, y: 100 + 300 };
+  assert.ok(close(screenToMap(WHOLE_MAP, rect, mid), { x: 500, y: 350 }));
+  assert.ok(
+    close(screenToMap({ k: 2, x: 0, y: 0 }, rect, mid), { x: 250, y: 175 }),
+  );
+});
+
+void test('camera: gesture steps keep the touched map point under the finger', () => {
+  const start = { k: 2, x: 200, y: 150 };
+  const from = { x: 150, y: 380 };
+  const to = { x: 190, y: 360 };
+  const anchor = screenToMap(start, rect, from);
+  for (const factor of [1, 1.5, 0.8]) {
+    const next = gestureStep(start, rect, from, to, factor);
+    assert.ok(close(screenToMap(next, rect, to), anchor), `factor ${factor}`);
+  }
+});
+
+void test('camera: fitPoints shows both the pin and the truth', () => {
+  const a = { x: 100, y: 100 };
+  const b = { x: 300, y: 200 };
+  const c = fitPoints(a, b);
+  for (const p of [a, b]) {
+    assert.ok(p.x >= c.x && p.x <= c.x + 1000 / c.k);
+    assert.ok(p.y >= c.y && p.y <= c.y + 700 / c.k);
+  }
+  assert.ok(c.k > 1 && c.k <= 3);
+  assert.deepEqual(fitPoints({ x: 0, y: 0 }, { x: 1000, y: 700 }), WHOLE_MAP);
 });

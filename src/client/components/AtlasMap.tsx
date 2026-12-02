@@ -4,12 +4,13 @@ import type { CrowdView, GuessResult, Point } from '../../shared/api';
 import { ATLAS } from '../../shared/atlas';
 import {
   WHOLE_MAP,
-  panBy,
+  fitPoints,
+  gestureStep,
+  screenToMap,
   showSubLabels,
   viewBoxOf,
-  zoomAt,
 } from '../../shared/camera';
-import type { Camera } from '../../shared/camera';
+import type { Camera, Rect } from '../../shared/camera';
 import { MAP_H, MAP_W } from '../../shared/constants';
 
 type Props = {
@@ -23,36 +24,41 @@ type Props = {
 const TAP_SLOP = 8;
 
 type Gesture = {
-  pointers: Map<number, { x: number; y: number }>;
-  start: { x: number; y: number } | null;
+  pointers: Map<number, Point>;
+  start: Point | null;
   moved: boolean;
 };
 
+/** Wheel delta in pixels, whatever unit the browser reports. */
+const wheelPx = (e: WheelEvent) =>
+  e.deltaMode === 1
+    ? e.deltaY * 16
+    : e.deltaMode === 2
+      ? e.deltaY * window.innerHeight
+      : e.deltaY;
+
 /**
  * The atlas. Tap to place the pin; drag to pan; pinch or wheel to zoom.
- * After a guess shows truth, distance line and crowd. Marks keep their screen
- * size at any zoom, so sizes below are divided by the zoom level.
+ * After a guess it frames your pin and the truth, with the distance line and
+ * crowd. Marks keep their screen size at any zoom, so sizes are divided by k.
  */
 export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
   const ref = useRef<SVGSVGElement>(null);
-  const [cam, setCam] = useState<Camera>(WHOLE_MAP);
+  // The parent remounts the map per round and phase (key), so this is the start view:
+  // the whole map while playing, the pin and the answer framed on reveal.
+  const [initial] = useState<Camera>(() =>
+    reveal ? fitPoints(reveal.pin, reveal.truth) : WHOLE_MAP,
+  );
+  const [cam, setCamState] = useState<Camera>(initial);
+  // Gestures read the camera synchronously; React state may lag behind batched events.
+  const camRef = useRef<Camera>(initial);
+  const setCam = (c: Camera) => {
+    camRef.current = c;
+    setCamState(c);
+  };
   const g = useRef<Gesture>({ pointers: new Map(), start: null, moved: false });
 
-  const toMap = (clientX: number, clientY: number): Point | null => {
-    const m = ref.current?.getScreenCTM();
-    if (!m) return null;
-    const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
-    return {
-      x: Math.min(MAP_W, Math.max(0, p.x)),
-      y: Math.min(MAP_H, Math.max(0, p.y)),
-    };
-  };
-
-  /** Map units per screen pixel at the current zoom. */
-  const unitsPerPx = () => {
-    const m = ref.current?.getScreenCTM();
-    return m && m.a > 0 ? 1 / m.a : 0;
-  };
+  const rect = (): Rect | null => ref.current?.getBoundingClientRect() ?? null;
 
   useEffect(() => {
     const svg = ref.current;
@@ -60,18 +66,31 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
     // Non-passive so the page itself never scrolls while zooming the map.
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const m = svg.getScreenCTM();
-      if (!m) return;
-      const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(
-        m.inverse(),
+      const r = svg.getBoundingClientRect();
+      const p = { x: e.clientX, y: e.clientY };
+      const next = gestureStep(
+        camRef.current,
+        r,
+        p,
+        p,
+        Math.exp(-wheelPx(e) * 0.0015),
       );
-      setCam((c) => zoomAt(c, at, Math.exp(-e.deltaY * 0.0015)));
+      camRef.current = next;
+      setCamState(next);
     };
     svg.addEventListener('wheel', onWheel, { passive: false });
     return () => svg.removeEventListener('wheel', onWheel);
   }, []);
 
+  const forget = (id: number) => {
+    const s = g.current;
+    s.pointers.delete(id);
+    s.moved = true;
+    if (s.pointers.size === 0) s.start = null;
+  };
+
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -90,33 +109,34 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     const s = g.current;
     const prev = s.pointers.get(e.pointerId);
-    if (!prev) return;
+    const r = rect();
+    if (!prev || !r) return;
     const next = { x: e.clientX, y: e.clientY };
-    const upp = unitsPerPx();
     if (s.pointers.size === 1) {
       if (
         s.start &&
         Math.hypot(next.x - s.start.x, next.y - s.start.y) > TAP_SLOP
       )
         s.moved = true;
-      if (s.moved)
-        setCam((c) =>
-          panBy(c, -(next.x - prev.x) * upp, -(next.y - prev.y) * upp),
-        );
+      if (s.moved) setCam(gestureStep(camRef.current, r, prev, next, 1));
     } else if (s.pointers.size === 2) {
       const other = [...s.pointers.entries()].find(
         ([id]) => id !== e.pointerId,
       )?.[1];
-      if (other) {
-        const before = Math.hypot(prev.x - other.x, prev.y - other.y);
+      const before = other ? Math.hypot(prev.x - other.x, prev.y - other.y) : 0;
+      if (other && before > 0) {
         const after = Math.hypot(next.x - other.x, next.y - other.y);
-        const mid = toMap((next.x + other.x) / 2, (next.y + other.y) / 2);
-        const midDx = (next.x - prev.x) / 2;
-        const midDy = (next.y - prev.y) / 2;
-        if (mid && before > 0)
-          setCam((c) =>
-            panBy(zoomAt(c, mid, after / before), -midDx * upp, -midDy * upp),
-          );
+        const midPrev = {
+          x: (prev.x + other.x) / 2,
+          y: (prev.y + other.y) / 2,
+        };
+        const midNext = {
+          x: (next.x + other.x) / 2,
+          y: (next.y + other.y) / 2,
+        };
+        setCam(
+          gestureStep(camRef.current, r, midPrev, midNext, after / before),
+        );
       }
     }
     s.pointers.set(e.pointerId, next);
@@ -124,18 +144,20 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
 
   const onUp = (e: PointerEvent<SVGSVGElement>) => {
     const s = g.current;
+    if (!s.pointers.has(e.pointerId)) return;
     const wasTap = s.pointers.size === 1 && !s.moved;
     s.pointers.delete(e.pointerId);
     if (s.pointers.size === 0) s.start = null;
-    if (!wasTap || !onPin || reveal) return;
-    const p = toMap(e.clientX, e.clientY);
-    if (p) onPin(p);
+    const r = rect();
+    if (!wasTap || !onPin || reveal || !r) return;
+    const p = screenToMap(camRef.current, r, { x: e.clientX, y: e.clientY });
+    onPin({
+      x: Math.min(MAP_W, Math.max(0, p.x)),
+      y: Math.min(MAP_H, Math.max(0, p.y)),
+    });
   };
 
-  const onCancel = (e: PointerEvent<SVGSVGElement>) => {
-    g.current.pointers.delete(e.pointerId);
-    g.current.moved = true;
-  };
+  const onLost = (e: PointerEvent<SVGSVGElement>) => forget(e.pointerId);
 
   const u = 1 / cam.k; // size of one on-screen unit at this zoom
   const shown = reveal?.pin ?? pin;
@@ -151,7 +173,8 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
-      onPointerCancel={onCancel}
+      onPointerCancel={onLost}
+      onLostPointerCapture={onLost}
     >
       {ATLAS.regions.map((r) => (
         <ellipse
@@ -184,7 +207,7 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
           className="region-label"
           x={r.x}
           y={r.y - 70}
-          fontSize={16 * Math.sqrt(u)}
+          fontSize={16 * u}
           textAnchor="middle"
         >
           {r.name}
@@ -198,6 +221,7 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
         <>
           <line
             className="link"
+            strokeDasharray={`${4 * u} ${4 * u}`}
             x1={reveal.pin.x}
             y1={reveal.pin.y}
             x2={reveal.truth.x}

@@ -172,6 +172,7 @@ export const App = () => {
             </div>
           )}
         <AtlasMap
+          key={`${round}-${view.kind}`}
           pin={view.kind === 'play' ? view.pin : null}
           reveal={view.kind === 'reveal' ? view.result : null}
           crowd={view.kind === 'reveal' ? view.crowd : null}

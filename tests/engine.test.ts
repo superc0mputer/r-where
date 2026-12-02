@@ -63,3 +63,21 @@ void test('first-pin hint shows only on the first round until the first pin', as
   // Came back after playing round 1 on another device: no hint.
   assert.equal(showFirstPinHint(2, 2, false), false);
 });
+
+void test('camera: zoom keeps the anchor point fixed and stays inside the map', async () => {
+  const cam = await import('../src/shared/camera');
+  const z = cam.zoomAt(cam.WHOLE_MAP, { x: 500, y: 350 }, 2);
+  assert.equal(z.k, 2);
+  assert.deepEqual({ x: z.x, y: z.y }, { x: 250, y: 175 });
+  // Anchor stays under the same relative screen spot.
+  const rel = (c: { x: number; y: number; k: number }, px: number) =>
+    (px - c.x) * c.k;
+  assert.equal(rel(z, 500), rel(cam.WHOLE_MAP, 500));
+  assert.equal(cam.zoomAt(cam.WHOLE_MAP, { x: 0, y: 0 }, 100).k, cam.MAX_ZOOM);
+  assert.deepEqual(cam.zoomAt(z, { x: 10, y: 10 }, 0.01), cam.WHOLE_MAP);
+  assert.deepEqual(cam.panBy(cam.WHOLE_MAP, 50, 50), cam.WHOLE_MAP);
+  const edge = cam.panBy(z, 10_000, 10_000);
+  assert.deepEqual(edge, { k: 2, x: 500, y: 350 });
+  assert.equal(cam.showSubLabels(cam.WHOLE_MAP), false);
+  assert.equal(cam.showSubLabels(z), true);
+});

@@ -5,6 +5,12 @@ import type { Store } from '../ports';
 export const devvitStore = (): Store => ({
   get: async (k) => (await redis.get(k)) ?? undefined,
   set: async (k, v) => void (await redis.set(k, v)),
+  setIfAbsent: async (k, v) => {
+    await redis.set(k, v, { nx: true });
+    const stored = await redis.get(k);
+    if (stored === undefined) throw new Error(`${k} vanished after SET NX`);
+    return stored;
+  },
   hSet: async (k, fields) => void (await redis.hSet(k, fields)),
   hGetAll: async (k) => (await redis.hGetAll(k)) ?? {},
   zAdd: async (k, member, score) =>

@@ -5,6 +5,8 @@ import type { Clue } from '../shared/clue';
 export type Store = {
   get(key: string): Promise<string | undefined>;
   set(key: string, value: string): Promise<void>;
+  /** Sets only if the key is missing; returns the value stored afterwards (ours or the earlier one). */
+  setIfAbsent(key: string, value: string): Promise<string>;
   hSet(key: string, fields: Record<string, string>): Promise<void>;
   hGetAll(key: string): Promise<Record<string, string>>;
   zAdd(key: string, member: string, score: number): Promise<void>;

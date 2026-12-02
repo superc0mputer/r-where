@@ -1,3 +1,5 @@
+import { FIRST_PLAYER_LINE } from '../../shared/crowd';
+
 /** The only loading, error and empty components (DESIGN.md: one each). */
 
 export const Loading = ({ label }: { label: string }) => (
@@ -7,20 +9,20 @@ export const Loading = ({ label }: { label: string }) => (
 );
 
 export const ErrorState = ({
+  title = 'Something went wrong',
   message,
   onRetry,
 }: {
+  title?: string | undefined;
   message: string;
-  onRetry: () => void;
+  onRetry?: () => void;
 }) => (
   <div className="screen center" role="alert">
-    <h2>The map didn’t load</h2>
+    <h2>{title}</h2>
     <p className="error small">{message}</p>
-    <button onClick={onRetry}>Try again</button>
+    {onRetry && <button onClick={onRetry}>Try again</button>}
   </div>
 );
-
-export const FIRST_PLAYER_LINE = 'You’re the first cartographer today';
 
 /** Shown when nobody else has pinned this round yet. */
 export const EmptyCrowd = () => (

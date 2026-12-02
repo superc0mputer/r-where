@@ -11,12 +11,13 @@ import type {
 } from '../shared/api';
 import { MAX_ROUND_SCORE } from '../shared/constants';
 import { api, ApiError } from './api';
+import { isFirstPlayer } from '../shared/crowd';
 import { AtlasMap } from './components/AtlasMap';
 import { EmptyCrowd, ErrorState, Loading } from './components/States';
 
 type View =
   | { kind: 'loading' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; message: string; firstLoad?: boolean }
   | {
       kind: 'play';
       day: DayResponse;
@@ -48,7 +49,7 @@ const fetchView = async (): Promise<View> => {
       return { kind: 'done', day, result: await api.result(day.dayId) };
     return { kind: 'play', day, round: played, pin: null, busy: false };
   } catch (e) {
-    return { kind: 'error', message: msg(e) };
+    return { kind: 'error', message: msg(e), firstLoad: true };
   }
 };
 
@@ -71,7 +72,17 @@ export const App = () => {
   if (view.kind === 'loading')
     return <Loading label="Unfolding today’s map…" />;
   if (view.kind === 'error')
-    return <ErrorState message={view.message} onRetry={retry} />;
+    return (
+      <ErrorState
+        title={
+          view.kind === 'error' && view.firstLoad
+            ? 'The map didn’t load'
+            : undefined
+        }
+        message={view.message}
+        onRetry={retry}
+      />
+    );
 
   if (view.kind === 'done') {
     const r = view.result;
@@ -106,10 +117,7 @@ export const App = () => {
 
   const { day, round } = view;
   const clue = day.rounds[round];
-  if (!clue)
-    return (
-      <ErrorState message={`Missing round ${round + 1}.`} onRetry={retry} />
-    );
+  if (!clue) return <ErrorState message={`Missing round ${round + 1}.`} />;
 
   const lockPin = async () => {
     if (view.kind !== 'play' || !view.pin) return;
@@ -182,7 +190,7 @@ export const App = () => {
               {fmt(view.result.score)}{' '}
               <span className="muted small">/ {fmt(MAX_ROUND_SCORE)}</span>
             </div>
-            {view.crowd.n <= 1 ? (
+            {isFirstPlayer(view.crowd.n) ? (
               <EmptyCrowd />
             ) : (
               <div className="small muted">

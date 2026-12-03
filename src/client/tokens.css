@@ -1,44 +1,75 @@
 /* The only place colours are defined. See DESIGN.md. */
 :root {
-  --paper: #fbf6ea; /* surface: cards, clue */
-  --sea: #ece2cb; /* map background */
-  --land: #e2d3b0; /* region shapes */
-  --ink: #2b2418; /* text */
-  --muted: #7a6a52; /* secondary text, labels */
-  --border: #cdbb98;
-  --primary: #1f5fa8; /* interactive: buttons, your pin */
-  --accent: #d93900; /* signature: the true location only */
-  --crowd: rgba(31, 95, 168, 0.28);
-  --success: #2f7d32;
-  --danger: #b3261e;
-  --font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --canvas: #f6f8f9; /* page background */
+  --paper: #ffffff; /* surface: cards, clue, chips */
+  --sea: #cde4f4; /* open water */
+  --coast: #b2d3ec; /* shallow water around land */
+  --shore: #7d9fb8; /* coastline */
+  --land: #ffffff; /* base every country shade is mixed into; country borders */
+  --ink: #0f1a1c; /* text */
+  --muted: #576f76; /* secondary text, labels */
+  --border: #dbe4e8;
+  --primary: #115bca; /* interactive: buttons, your pin, your country */
+  --on-primary: #ffffff; /* text on primary */
+  --accent: #ff4500; /* signature (Reddit orangered): the true country only */
+  --accent-wash: rgba(255, 69, 0, 0.28);
+  --crowd: rgba(17, 91, 202, 0.3);
+  --success: #2e7d32;
+  --danger: #c62828;
+  /* One colour family per continent. Shades are mixed from these and --land. */
+  --hue-frontpage: #f5b700;
+  --hue-gaming: #7c5cff;
+  --hue-tech: #00a6a6;
+  --hue-science: #4c7fe6;
+  --hue-sports: #7cb518;
+  --hue-entertainment: #e0479e;
+  --hue-life: #c08552;
+  --hue-money: #1f9d55;
+  --hue-travel: #6b7f99;
+  --hue-food: #e8743b;
+  --hue-home: #94a84a;
+  --hue-hobbies: #a65fd6;
+  --hue-nature: #2f9e44;
+  --font:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
   --r-card: 8px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --paper: #25211a;
-    --sea: #1b1812;
-    --land: #2e281e;
-    --ink: #efe6d2;
-    --muted: #a8987c;
-    --border: #4a4132;
-    --primary: #6fa8ff;
-    --accent: #ff7a3d;
-    --crowd: rgba(111, 168, 255, 0.3);
+    --canvas: #0e1113;
+    --paper: #181c1f;
+    --sea: #0d2233;
+    --coast: #143047;
+    --shore: #3b5f7a;
+    --land: #1c2427;
+    --ink: #f2f4f5;
+    --muted: #8ba2ad;
+    --border: #2a3236;
+    --primary: #4f8ff7;
+    --on-primary: #0e1113;
+    --accent: #ff5a1f;
+    --accent-wash: rgba(255, 90, 31, 0.32);
+    --crowd: rgba(79, 143, 247, 0.35);
     --success: #7bc47f;
     --danger: #ff8a80;
   }
 }
 :root[data-theme='dark'] {
-  --paper: #25211a;
-  --sea: #1b1812;
-  --land: #2e281e;
-  --ink: #efe6d2;
-  --muted: #a8987c;
-  --border: #4a4132;
-  --primary: #6fa8ff;
-  --accent: #ff7a3d;
-  --crowd: rgba(111, 168, 255, 0.3);
+  --canvas: #0e1113;
+  --paper: #181c1f;
+  --sea: #0d2233;
+  --coast: #143047;
+  --shore: #3b5f7a;
+  --land: #1c2427;
+  --ink: #f2f4f5;
+  --muted: #8ba2ad;
+  --border: #2a3236;
+  --primary: #4f8ff7;
+  --on-primary: #0e1113;
+  --accent: #ff5a1f;
+  --accent-wash: rgba(255, 90, 31, 0.32);
+  --crowd: rgba(79, 143, 247, 0.35);
   --success: #7bc47f;
   --danger: #ff8a80;
 }

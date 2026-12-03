@@ -7,6 +7,7 @@ The only source of public numbers (Devpost, README, video, app copy). No number 
 | C-02 | Playtest sessions with zero blocking bugs | not measured | | playtest log | | |
 | C-03 | Playtesters who commented their result | not measured | | demo post comments / testers | | |
 | C-04 | Days generated automatically and live | not measured | | `redis` keys `day:*` in demo sub | | |
+| C-05 | Related communities share a border on the map | 115 of 121 hand-picked neighbour pairs (95%) | 121 pairs | `make atlas` (prints the count) | web/country-map / 2026-12-03 | PR for #26 |
 
 Quotes (first name, role, permission):
 

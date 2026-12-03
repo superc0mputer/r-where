@@ -14,7 +14,6 @@ import {
   gestureStep,
   panBy,
   screenToMap,
-  showSubLabels,
   zoomAt,
 } from '../src/shared/camera';
 
@@ -81,8 +80,6 @@ void test('camera: zoom keeps the anchor point fixed and stays inside the map', 
   assert.deepEqual(zoomAt(z, { x: 10, y: 10 }, 0.01), WHOLE_MAP);
   assert.deepEqual(panBy(WHOLE_MAP, 50, 50), WHOLE_MAP);
   assert.deepEqual(panBy(z, 10_000, 10_000), { k: 2, x: 500, y: 350 });
-  assert.equal(showSubLabels(WHOLE_MAP), false);
-  assert.equal(showSubLabels(z), true);
 });
 
 // A phone-shaped map box: 340 x 600 px, so the 1000 x 700 map is letterboxed.

@@ -2,7 +2,7 @@
 BIN := ./node_modules/.bin
 BASE_URL ?= http://localhost:5174
 
-.PHONY: install dev preview check test eval deploy smoke
+.PHONY: install dev preview check test eval deploy smoke atlas
 
 install:          ## install dependencies
 	npm install --no-fund
@@ -12,6 +12,9 @@ dev:              ## live playtest on Reddit (needs `npm run login` once)
 
 preview:          ## local webview + API with fake clues, no Reddit needed
 	$(BIN)/vite build && $(BIN)/tsx scripts/preview.ts
+
+atlas:            ## rebuild src/shared/atlas.json from scripts/atlas-source.json
+	$(BIN)/tsx scripts/build-atlas.ts
 
 check:            ## types, lint, tests (CLUE_MODE=fake), build
 	npm run check

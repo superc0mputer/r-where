@@ -13,7 +13,7 @@ import type {
 export const exampleDay = {
   type: 'day',
   dayId: '2026-12-02',
-  atlasVersion: 'v0-handmade',
+  atlasVersion: 'v1-countries',
   rounds: [
     {
       round: 0,

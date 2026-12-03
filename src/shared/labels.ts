@@ -1,0 +1,107 @@
+/** Label sizing for the atlas, pure so it can be tested. Sizes are in map units. */
+export type Box = { x0: number; y0: number; x1: number; y1: number };
+
+/** Labels smaller than this on screen are not drawn. */
+export const MIN_LABEL_PX = 8;
+/** Country labels never grow past this on screen. */
+export const MAX_LABEL_PX = 15;
+/** Continent names stay this size on screen while they show. */
+export const CONTINENT_PX = 15;
+
+/** Average glyph width as a share of font size for our sans stack. */
+const GLYPH = 0.58;
+
+/**
+ * Font size for a country label that fits inside its box, or null when it
+ * would be too small to read at this zoom. `ppu` is screen pixels per map
+ * unit at zoom 1; `k` is the camera zoom.
+ */
+export const countryLabelSize = (
+  text: string,
+  box: Box,
+  ppu: number,
+  k: number,
+): number | null => {
+  const fit = Math.min(
+    ((box.x1 - box.x0) * 0.95) / (text.length * GLYPH),
+    (box.y1 - box.y0) * 0.35,
+  );
+  const scale = ppu * k;
+  if (fit * scale < MIN_LABEL_PX) return null;
+  return Math.min(fit, MAX_LABEL_PX / scale);
+};
+
+/** Continent names fade out as you zoom into countries. */
+export const continentOpacity = (k: number): number =>
+  k <= 1.5 ? 1 : k >= 2.2 ? 0 : (2.2 - k) / 0.7;
+
+/** Continent names never shrink below this on screen. */
+export const CONTINENT_MIN_PX = 10;
+
+/** Splits a name at the space nearest its middle. */
+const twoLines = (text: string): string[] => {
+  const spaces = [...text.matchAll(/ /g)].map((m) => m.index);
+  if (spaces.length === 0) return [text];
+  const mid = text.length / 2;
+  const at = spaces.reduce((a, b) =>
+    Math.abs(b - mid) < Math.abs(a - mid) ? b : a,
+  );
+  return [text.slice(0, at), text.slice(at + 1)];
+};
+
+export type ContinentLabel = { size: number; lines: string[] };
+
+/**
+ * Continent name in map units: CONTINENT_PX on screen, shrunk (down to
+ * CONTINENT_MIN_PX) or wrapped onto two lines so it spans no more than its
+ * land plus a little sea.
+ */
+export const continentLabel = (
+  text: string,
+  box: Box,
+  ppu: number,
+  k: number,
+): ContinentLabel => {
+  const scale = ppu * k;
+  const room = (box.x1 - box.x0) * 1.2 * scale;
+  const pxFor = (lines: string[]) =>
+    room / (Math.max(...lines.map((l) => l.length)) * GLYPH);
+  const one = [text];
+  const two = twoLines(text);
+  const lines = pxFor(one) >= CONTINENT_PX || two.length === 1 ? one : two;
+  const px = Math.max(CONTINENT_MIN_PX, Math.min(CONTINENT_PX, pxFor(lines)));
+  return { size: px / scale, lines };
+};
+
+/** Half the width of a label in map units, to keep it on the map. */
+export const labelHalfWidth = (lines: string[], size: number): number =>
+  (Math.max(...lines.map((l) => l.length)) * GLYPH * size) / 2;
+
+export type LabelBox = {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+/**
+ * Greedy label placement: keeps labels in the given (priority) order and
+ * drops any that would overlap one already kept. Boxes are centred on x/y.
+ */
+export const placeLabels = (boxes: LabelBox[], pad = 0): Set<string> => {
+  const kept: LabelBox[] = [];
+  for (const b of boxes) {
+    const hit = kept.some(
+      (k) =>
+        Math.abs(k.x - b.x) * 2 < k.w + b.w + pad * 2 &&
+        Math.abs(k.y - b.y) * 2 < k.h + b.h + pad * 2,
+    );
+    if (!hit) kept.push(b);
+  }
+  return new Set(kept.map((b) => b.id));
+};
+
+/** Width of a one-line label in map units. */
+export const labelWidth = (text: string, size: number): number =>
+  text.length * GLYPH * size;

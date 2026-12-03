@@ -1,18 +1,22 @@
 # DESIGN.md (binding for src/client)
-Reference look: an old paper atlas (our own identity, not Snoo or Reddit chrome; the brief warns against on-the-nose Reddit theming). Tokens in `src/client/tokens.css`; no colour outside them.
+Reference look: Reddit's own palette on a world atlas: orangered for the answer, Reddit blue for actions, light neutral surfaces, and pastel continents on a blue sea (issue #26, ADR 0005). Tokens are in `src/client/tokens.css`; no colour outside them.
 
 | Token | Light | Meaning (one per colour) |
 |---|---|---|
-| `--primary` | #1f5fa8 | interactive only: buttons, your pin |
-| `--accent` | #d93900 | the signature element only: the true location and its label |
-| `--crowd` | primary at 28% | other players' pins |
-| `--ink` / `--muted` / `--border` / `--paper` | #2b2418 / #7a6a52 / #cdbb98 / #fbf6ea | text / secondary / lines / cards |
-| `--sea` / `--land` | #ece2cb / #e2d3b0 | map background / regions |
-| `--success` / `--danger` | #2f7d32 / #b3261e | states only (errors) |
+| `--primary` / `--on-primary` | #115bca / #fff | interactive only: buttons, your pin, the country you pinned |
+| `--accent` / `--accent-wash` | #ff4500 (orangered) / 28% | the signature element only: the true country, its outline and label |
+| `--crowd` | primary at 30% | other players' pins |
+| `--ink` / `--muted` / `--border` | #0f1a1c / #576f76 / #dbe4e8 | text / secondary / lines |
+| `--canvas` / `--paper` | #f6f8f9 / #fff | page / cards |
+| `--sea` / `--coast` / `--shore` / `--land` | #cde4f4 / #b2d3ec / #7d9fb8 / #fff | open water / shallow water / coastline / base of every country shade and country borders |
+| `--hue-<region>` | one per continent | a continent's colour family; countries use 6 shades mixed with `--land`, and neighbours never share a shade |
+| `--success` / `--danger` | #2e7d32 / #c62828 | states only (errors) |
+
+Map: every sub is a country and every region a continent. Continent names show at the whole-map view and fade out from 1.5x zoom. A country name (r/…) shows once it fits inside the country at 8 px or more. Labels never overlap: continents go first, then countries, biggest first. Marks (pin, truth, crowd) keep a fixed size on screen.
 
 Dark mode: same tokens, redefined under `prefers-color-scheme: dark` and `[data-theme='dark']`.
 
-Type: one family (`--font`, Iowan Old Style → Palatino → Georgia); sizes 12/14/16/20/28 px; weights 400/500/600.
+Type: one family (`--font`, the system sans stack, like Reddit's UI); sizes 12/14/16/20/28 px; weights 400/500/600/700 (700 only for continent names).
 Shape: 8 px radius on cards and the map; full radius on buttons and chips. Touch targets at least 44 px.
 Never: decorative gradients, glow, glass, emoji in UI chrome, text in capitals, marketing words, motion that only decorates. (Emoji are allowed in the shareable result comment, which is user content.)
 Every screen starts with a title or the round HUD and shows data; loading, error and empty (first player) states each have one component.

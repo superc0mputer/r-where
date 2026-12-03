@@ -1,7 +1,7 @@
 import type { Point } from './api';
 import { MAX_ROUND_SCORE } from './constants';
 import type { AtlasSub } from './atlas';
-import { ATLAS } from './atlas';
+import { ATLAS, countryAt } from './atlas';
 
 /** Within this many map units of the true sub counts as an exact hit. */
 export const EXACT_RADIUS = 15;
@@ -16,6 +16,15 @@ export const scoreFor = (d: number): number =>
   d < EXACT_RADIUS
     ? MAX_ROUND_SCORE
     : Math.round(MAX_ROUND_SCORE * Math.exp(-d / DECAY));
+
+/** Full points inside the true country, otherwise by distance to its centre. */
+export const scorePin = (pin: Point, truth: AtlasSub): number =>
+  countryAt(pin)?.sub === truth.sub
+    ? MAX_ROUND_SCORE
+    : scoreFor(distance(pin, truth));
+
+/** The country under the pin, or the nearest one when the pin is at sea. */
+export const subUnder = (p: Point): AtlasSub => countryAt(p) ?? nearestSub(p);
 
 export const nearestSub = (
   p: Point,

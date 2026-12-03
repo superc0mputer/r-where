@@ -9,7 +9,7 @@ body,
   margin: 0;
 }
 body {
-  background: var(--sea);
+  background: var(--canvas);
   color: var(--ink);
   font: 400 16px/1.4 var(--font);
   -webkit-tap-highlight-color: transparent;
@@ -70,6 +70,7 @@ h2 {
   margin-top: 4px;
 }
 .chip {
+  background: var(--paper);
   display: inline-block;
   font-size: 12px;
   padding: 1px 8px;
@@ -105,35 +106,77 @@ h2 {
   width: 100%;
   height: 100%;
   display: block;
+  /* Draw past the viewBox into the letterbox, so a zoomed-in view fills a
+     portrait phone; .map-wrap clips to the box. Tap maths is unchanged. */
+  overflow: visible;
   background: var(--sea);
   touch-action: none;
   cursor: crosshair;
 }
-.region {
-  fill: var(--land);
+.coast {
+  fill: var(--coast);
+  stroke: var(--coast);
+  stroke-width: 14;
+  stroke-linejoin: round;
 }
-.region-label {
+.country {
+  stroke: var(--land);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.shore {
+  fill: none;
+  stroke: var(--shore);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.country-picked {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.country-truth {
+  fill: var(--accent-wash);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.country-label,
+.continent-label {
   font-family: var(--font);
-  font-weight: 600;
-  fill: var(--muted);
+  fill: var(--ink);
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--land);
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.country-label {
+  font-weight: 500;
+  stroke-width: 2px;
   opacity: 0.85;
-  pointer-events: none;
 }
-.sub-dot {
-  fill: var(--ink);
-  opacity: 0.45;
+.continent-label {
+  font-weight: 700;
+  stroke-width: 3px;
+  fill: var(--muted);
 }
-.sub-label {
-  font-family: var(--font);
-  fill: var(--ink);
-  opacity: 0.7;
-  pointer-events: none;
-}
-.pin {
+.pin path {
   vector-effect: non-scaling-stroke;
   fill: var(--primary);
   stroke: var(--paper);
-  stroke-width: 2;
+  stroke-width: 1.5;
+}
+.pin-dot {
+  fill: var(--paper);
 }
 .truth {
   vector-effect: non-scaling-stroke;
@@ -166,14 +209,16 @@ h2 {
   justify-content: space-between;
 }
 button {
-  font: 500 16px var(--font);
+  font: 600 16px var(--font);
   border-radius: 999px;
   padding: 10px 20px;
   border: 1px solid var(--primary);
   background: var(--primary);
-  color: var(--paper);
+  color: var(--on-primary);
   cursor: pointer;
   min-height: 44px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 button.ghost {
   background: transparent;
@@ -201,4 +246,8 @@ table.results td {
 }
 table.results td:last-child {
   text-align: right;
+}
+.picked {
+  color: var(--primary);
+  font-weight: 600;
 }

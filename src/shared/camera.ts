@@ -6,8 +6,6 @@ export type Camera = { x: number; y: number; k: number };
 
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 6;
-/** Sub labels appear from this zoom; region names are always shown. */
-export const SUB_LABEL_ZOOM = 1.8;
 
 export const WHOLE_MAP: Camera = { x: 0, y: 0, k: 1 };
 
@@ -41,8 +39,6 @@ export const panBy = (c: Camera, dx: number, dy: number): Camera =>
 
 export const viewBoxOf = (c: Camera): string =>
   `${c.x} ${c.y} ${MAP_W / c.k} ${MAP_H / c.k}`;
-
-export const showSubLabels = (c: Camera): boolean => c.k >= SUB_LABEL_ZOOM;
 
 /** Where the SVG sits on screen (from getBoundingClientRect). */
 export type Rect = { left: number; top: number; width: number; height: number };

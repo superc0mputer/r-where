@@ -62,11 +62,11 @@ export type BuiltAtlas = {
 };
 
 /** Share of the map that is land. */
-const LAND = 0.46;
+const LAND = 0.53;
 /** Smallest country, in cells. */
 const MIN_CELLS = 6;
 /** Land never comes closer than this to the map edge. */
-const EDGE = 14;
+const EDGE = 26;
 
 /** Min-heap keyed by number. */
 class Heap {

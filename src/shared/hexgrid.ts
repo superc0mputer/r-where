@@ -114,11 +114,12 @@ const corner = (X: number, Y: number): Point => ({
 
 /** A point near the middle of an edge, pushed sideways by the same amount for both cells. */
 const edgeMid = (aX: number, aY: number, bX: number, bY: number): Point => {
-  const [p, q] =
-    aX < bX || (aX === bX && aY < bY)
-      ? [corner(aX, aY), corner(bX, bY)]
-      : [corner(bX, bY), corner(aX, aY)];
-  const k = hash2(aX + bX * 3, aY + bY * 5) * BULGE;
+  // Order the ends first so both cells sharing the edge get the same point.
+  const [lX, lY, hX, hY] =
+    aX < bX || (aX === bX && aY < bY) ? [aX, aY, bX, bY] : [bX, bY, aX, aY];
+  const p = corner(lX, lY);
+  const q = corner(hX, hY);
+  const k = hash2(lX + hX * 3, lY + hY * 5) * BULGE;
   const dx = q.x - p.x;
   const dy = q.y - p.y;
   const len = Math.hypot(dx, dy) || 1;

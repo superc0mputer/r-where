@@ -8,7 +8,7 @@ The v0 atlas drew each region as an ellipse with dots, which didn't read as a ma
 - Country area ∝ √members, with a 6-cell minimum. Linear area would make a 0.3M sub invisible next to a 66M one, so we trade strict proportionality for tappable small countries.
 - Continents grow from their centres with noise and keep at least two cells of sea between them. Inside a continent, seeds start from a force layout that pulls `near` subs together, then a hill-climb swaps seeds to maximise touching `near` pairs, minus size error and border length.
 - `members` are rounded estimates typed in by hand, not measured values. Refresh them from the Reddit API before launch. They are never shown as numbers.
-- Scoring: a pin inside the true country gets full points; otherwise points fall off with distance to the country's label point (unchanged curve). `nearest` in the contract now means the country under the pin, or the nearest one at sea. Types are unchanged.
+- Scoring: a pin inside the true country gets full points; otherwise points fall off with distance to the country's label point (same decay, but no exact-hit radius, so a pin in a neighbouring country never scores the maximum). `nearest` in the contract now means the country under the pin, or the nearest one at sea. Types are unchanged.
 - Look: Reddit colours replace the paper-atlas look (see DESIGN.md).
 ## Consequences
 Adding subs (#9) is only a source edit plus `make atlas`. Sizes are relative within a continent and only approximate (bigger ≥ smaller at 2×, strictly bigger at 3×, tested). The map file holds no third-party data (ADR 0002).

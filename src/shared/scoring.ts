@@ -17,11 +17,17 @@ export const scoreFor = (d: number): number =>
     ? MAX_ROUND_SCORE
     : Math.round(MAX_ROUND_SCORE * Math.exp(-d / DECAY));
 
-/** Full points inside the true country, otherwise by distance to its centre. */
+/**
+ * Full points only inside the true country. Outside it, points fall off with
+ * distance to its centre and never reach the maximum, even right next door.
+ */
 export const scorePin = (pin: Point, truth: AtlasSub): number =>
   countryAt(pin)?.sub === truth.sub
     ? MAX_ROUND_SCORE
-    : scoreFor(distance(pin, truth));
+    : Math.min(
+        MAX_ROUND_SCORE - 1,
+        Math.round(MAX_ROUND_SCORE * Math.exp(-distance(pin, truth) / DECAY)),
+      );
 
 /** The country under the pin, or the nearest one when the pin is at sea. */
 export const subUnder = (p: Point): AtlasSub => countryAt(p) ?? nearestSub(p);

@@ -2,7 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ATLAS, atlasShapes, countryAt, findSub } from '../src/shared/atlas';
-import { CELL_COUNT, decodeOwners, neighbours } from '../src/shared/hexgrid';
+import {
+  CELL_COUNT,
+  decodeOwners,
+  insideRings,
+  neighbours,
+} from '../src/shared/hexgrid';
 import {
   MIN_LABEL_PX,
   continentLabel,
@@ -117,4 +122,48 @@ void test('labels: overlapping labels are dropped, first one wins', () => {
     { id: 'c', x: 30, y: 0, w: 10, h: 4 },
   ]);
   assert.deepEqual([...kept], ['a', 'c']);
+});
+
+void test('borders are shared: no point is in two countries, no land is in none', () => {
+  const { countries, continents } = atlasShapes();
+  let overlaps = 0;
+  let gaps = 0;
+  for (let x = 0.7; x < 1000; x += 2.3)
+    for (let y = 0.4; y < 700; y += 2.3) {
+      const p = { x, y };
+      let n = 0;
+      for (const shape of countries.values()) {
+        const { x0, y0, x1, y1 } = shape.box;
+        if (
+          x >= x0 &&
+          x <= x1 &&
+          y >= y0 &&
+          y <= y1 &&
+          insideRings(p, shape.rings)
+        )
+          n++;
+      }
+      if (n > 1) overlaps++;
+      if (
+        n === 0 &&
+        [...continents.values()].some((c) => insideRings(p, c.rings))
+      )
+        gaps++;
+    }
+  assert.equal(overlaps, 0, 'points inside two countries');
+  assert.equal(gaps, 0, 'land points inside no country');
+});
+
+void test('a pin in a neighbouring country never scores full points', () => {
+  for (const truth of ATLAS.subs)
+    for (let dx = -20; dx <= 20; dx += 2)
+      for (let dy = -20; dy <= 20; dy += 2) {
+        const p = { x: truth.x + dx, y: truth.y + dy };
+        const under = countryAt(p);
+        if (under && under.sub !== truth.sub)
+          assert.ok(
+            scorePin(p, truth) < MAX_ROUND_SCORE,
+            `${truth.sub} at ${dx},${dy}`,
+          );
+      }
 });

@@ -1,11 +1,12 @@
-"""Draws the banners in the glossy icon style (issue #38).
+"""Draws the banners in the glossy icon style (issue #38). Run after make-icon.py.
 
-assets/banner.svg        1920x384, plain sky and tiles: subreddit banner and README footer
-assets/reddit-banner.svg 1920x228, subreddit desktop banner with icon and name
-docs/media/readme-banner.svg  1600x480, README header with the icon and the name
+docs/brand/reddit-banner.png  1920x228, subreddit desktop banner with icon and name
+docs/media/readme-banner.png  1600x480, README header with the icon and the name
+docs/media/readme-footer.png  1920x384, plain sky and tiles, README footer
 
-Render (macOS): python3 scripts/make-banner.py renders both to PNG via
-qlmanage and PIL (square canvas, then cropped), quantized to stay small."""
+render() draws on a square canvas with macOS qlmanage, crops with Pillow, and
+quantizes unless colors=None. Only PNGs are kept: the SVGs embed icon.png and
+the script rebuilds them exactly."""
 import base64, math, os, subprocess, tempfile
 
 from PIL import Image
@@ -26,7 +27,7 @@ def hexpts(cx, cy, r, sy=0.58):
     return [(cx + r * math.cos(math.radians(60 * i)), cy + r * math.sin(math.radians(60 * i)) * sy) for i in range(6)]
 
 
-def defs(w, h):
+def defs():
     return f'''<defs>
 <radialGradient id="bg" cx="50%" cy="40%" r="75%">
   <stop offset="0" stop-color="#7fd3ff"/><stop offset="0.55" stop-color="#2f9bf0"/><stop offset="1" stop-color="#1360c4"/>
@@ -77,10 +78,10 @@ def icon(x, y, size, png):
 
 
 def svg(w, h, body):
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{defs(w, h)}\n' + '\n'.join(body) + '\n</svg>\n'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{defs()}\n' + '\n'.join(body) + '\n</svg>\n'
 
 
-def subreddit_banner():
+def footer_banner():
     w, h = 1920, 384
     b = sky(w, h, w / 2, h * 0.3)
     b += tiles([140 + i * 205 for i in range(9)], 300, 120, 34)
@@ -132,13 +133,10 @@ def render(svg_text, w, h, out_png, colors=256):
 
 if __name__ == '__main__':
     os.makedirs('docs/media', exist_ok=True)
-    w, h, s = subreddit_banner()
-    open('assets/banner.svg', 'w').write(s)
-    render(s, w, h, 'assets/banner.png')
+    os.makedirs('docs/brand', exist_ok=True)
+    w, h, s = footer_banner()
     render(s, w, h, 'docs/media/readme-footer.png')
     w, h, s = reddit_banner()
-    open('assets/reddit-banner.svg', 'w').write(s)
-    render(s, w, h, 'assets/reddit-banner.png')
+    render(s, w, h, 'docs/brand/reddit-banner.png')
     w, h, s = readme_banner()
-    open('docs/media/readme-banner.svg', 'w').write(s)
     render(s, w, h, 'docs/media/readme-banner.png')

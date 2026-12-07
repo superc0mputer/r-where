@@ -1,6 +1,14 @@
-"""Draws assets/icon.svg (issue #38): a glossy 3D orangered map pin on a hex island, mobile-game style.
-Render: qlmanage -t -s 1024 -o assets assets/icon.svg, then quantize to 256 colours (Devvit icon limit 500 KB)."""
-import math
+"""Draws the app icon (issue #38): a glossy 3D orangered map pin on a hex island, mobile-game style.
+
+docs/brand/icon.svg            source
+assets/icon.png                1024 px, 256 colours (Devvit's marketingAssets.icon, limit 500 KB)
+docs/brand/subreddit-icon.png  256 px community avatar
+
+Run first: make-banner.py and make-feature-map.py read assets/icon.png.
+Render needs macOS qlmanage and Pillow."""
+import importlib.util, math, os
+
+from PIL import Image
 S=1024
 def hexpts(cx,cy,r,sy=0.58):
     return [(cx+r*math.cos(math.radians(60*i)), cy+r*math.sin(math.radians(60*i))*sy) for i in range(6)]
@@ -75,4 +83,10 @@ def sparkle(x,y,r,o=1):
     return f'<path d="{p}" fill="#fff6c2" opacity="{o}"/>'
 body+= [sparkle(205,250,46), sparkle(830,200,34), sparkle(870,520,26,0.9), sparkle(160,560,22,0.8)]
 svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}"><defs>{"".join(defs)}</defs>\n'+'\n'.join(body)+'\n</svg>\n'
-open('assets/icon.svg','w').write(svg)
+open('docs/brand/icon.svg','w').write(svg)
+
+spec = importlib.util.spec_from_file_location('banner', os.path.join(os.path.dirname(__file__), 'make-banner.py'))
+banner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(banner)
+banner.render(svg, S, S, 'assets/icon.png', colors=256)
+Image.open('assets/icon.png').convert('RGB').resize((256, 256), Image.LANCZOS).save('docs/brand/subreddit-icon.png', optimize=True)

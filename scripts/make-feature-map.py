@@ -1,10 +1,10 @@
 """Draws the feature map (a grid of feature tiles) in the glossy icon style (issue #38).
 
-docs/media/feature-map.svg / .png  1600x900
+docs/media/feature-map.png  1600x900
 docs/media/thumbnail.png           1500x1000 (3:2), Devpost gallery thumbnail
 
 The atlas tile is drawn from src/shared/atlas.json, so it is the real map.
-Render (macOS): python3 scripts/make-feature-map.py (needs Pillow and qlmanage)."""
+Run after make-icon.py. Render (macOS): python3 scripts/make-feature-map.py (needs Pillow and qlmanage)."""
 import importlib.util, json, math, os
 
 spec = importlib.util.spec_from_file_location('banner', os.path.join(os.path.dirname(__file__), 'make-banner.py'))
@@ -209,15 +209,12 @@ def build():
     b.append(f'<rect x="{mx + 22}" y="{my + 178}" width="{mw - 44}" height="42" rx="21" fill="none" stroke="#0b4fa8" stroke-width="2.5"/>')
     b.append(text(mx + mw / 2, my + 206, 'Join r/Cooking', 20, 700, '#0b4fa8', 'middle'))
 
-    def line_icon(x, y, d):
-        return f'<path d="{d}" fill="none" stroke="{ACCENT}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" transform="translate({x} {y})"/>'
-
     # 8 streak flair (flair + streaks)
     x, y, w, h = box(0, 2)
     b.append(card(x, y, w, h))
     b.append(f'<rect x="{x + 28}" y="{y + 30}" width="250" height="40" rx="20" fill="{ACCENT}"/>')
     b.append(text(x + 46, y + 57, '🔥 7-day streak', 21, 700))
-    b += label(x + 28, y + 122, 'Streak flair', 'Next to your name on Reddit')
+    b += label(x + 28, y + 122, 'Streak flair', 'Next to your name in r/wheredaily')
 
     # 9 close counts (distance scoring, not right/wrong)
     x, y, w, h = box(1, 2)
@@ -245,8 +242,7 @@ def build():
     b.append(text(x + 100, y + 61, 'auto-post', 22, 700, '#ffffff', 'start', 'opacity="0.9"'))
     b += label(x + 28, y + 122, 'Posts itself', 'New game daily, no mod work')
 
-    extra = ('<linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a2552"/><stop offset="1" stop-color="#061733"/></linearGradient>'
-             '<radialGradient id="heat"><stop offset="0" stop-color="#ffd23f" stop-opacity="0.95"/><stop offset="0.5" stop-color="#ff6a2b" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4500" stop-opacity="0"/></radialGradient>'
+    extra = ('<radialGradient id="heat"><stop offset="0" stop-color="#ffd23f" stop-opacity="0.95"/><stop offset="0.5" stop-color="#ff6a2b" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4500" stop-opacity="0"/></radialGradient>'
              '<linearGradient id="pinG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a4c"/><stop offset="0.6" stop-color="#ff4500"/><stop offset="1" stop-color="#c83200"/></linearGradient>')
     s = banner.svg(W, H, b)
     return s.replace('</defs>', extra + '</defs>', 1)
@@ -268,7 +264,6 @@ def thumbnail():
 if __name__ == '__main__':
     os.makedirs('docs/media', exist_ok=True)
     s = build()
-    open('docs/media/feature-map.svg', 'w').write(s)
     render(s, W, H, 'docs/media/feature-map.png', colors=None)  # full colour: the map and squares need exact hues
     w, h, s = thumbnail()
     render(s, w, h, 'docs/media/thumbnail.png', colors=None)

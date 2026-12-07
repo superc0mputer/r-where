@@ -218,6 +218,9 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
   const mountedRevealed = useRef(reveal !== null);
   // Set when the player pans or zooms mid-flight: the flight stops moving the camera.
   const steered = useRef(false);
+  // True while the reveal flight runs (until it lands or the player steers).
+  const flying = useRef(false);
+  const g = useRef<Gesture>({ pointers: new Map(), start: null, moved: false });
   const [cam, setCamState] = useState<Camera>(initial);
   // Gestures read the camera synchronously; React state may lag behind batched events.
   const camRef = useRef<Camera>(initial);
@@ -237,6 +240,8 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
     settleReq.current = 0;
   });
   const settle = useRef(() => {
+    if (g.current.pointers.size > 0) return; // a gesture is still going
+    if (flying.current && !steered.current) return; // the reveal flight owns the camera
     const from = camRef.current;
     const to = settleView(from);
     if (!to) return;
@@ -246,6 +251,7 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
       t0 ??= now;
       const t = reduced ? 1 : Math.min(1, (now - t0) / SETTLE_MS);
       const c = flyStep(from, to, easeInOut(t));
+      steered.current = true; // the reveal flight stops moving the camera
       camRef.current = c;
       setCamState(c);
       settleReq.current = t < 1 ? requestAnimationFrame(tick) : 0;
@@ -256,6 +262,7 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
   useEffect(
     () => () => {
       cancelAnimationFrame(paintReq.current);
+      paintReq.current = 0;
       stopSettle.current();
     },
     [],
@@ -266,7 +273,6 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
     camRef.current = c;
     paint.current();
   };
-  const g = useRef<Gesture>({ pointers: new Map(), start: null, moved: false });
 
   const rect = (): Rect | null => ref.current?.getBoundingClientRect() ?? null;
 
@@ -291,7 +297,9 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
     const to = revealView(reveal.pin, reveal.truth);
     const flyMs = flightMs(from, to);
     const reduced = prefersReducedMotion();
+    stopSettle.current();
     steered.current = false;
+    flying.current = true;
     let raf = 0;
     let t0: number | null = null;
     let lastFly = -1;
@@ -305,10 +313,14 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
         setCamState(c);
       }
       setFrame(f);
-      if (!f.done) raf = requestAnimationFrame(tick);
+      if (f.done) flying.current = false;
+      else raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      flying.current = false;
+    };
   }, [reveal]);
 
   useEffect(() => {
@@ -412,7 +424,8 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
     s.pointers.delete(e.pointerId);
     if (s.pointers.size === 0) {
       s.start = null;
-      if (!wasTap) settle.current();
+      // Also after a tap: a tap may have interrupted an ease back to the whole map.
+      settle.current();
     }
     const r = rect();
     if (!wasTap || !onPin || reveal || !r) return;

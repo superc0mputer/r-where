@@ -151,3 +151,10 @@ void test('flyStep with no trip changes nothing and never leaves the zoom range'
       assert.ok(Number.isFinite(c.x) && Number.isFinite(c.y));
     }
 });
+
+void test('revealView centres an edge truth now that the view may show sea past the map', () => {
+  const edge = revealView({ x: 100, y: 100 }, { x: 990, y: 690 });
+  assert.equal(edge.k, REVEAL_MIN_ZOOM);
+  near(centreOf(edge).x, 990);
+  near(centreOf(edge).y, 690);
+});

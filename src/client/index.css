@@ -294,3 +294,31 @@ button:disabled {
   color: var(--primary);
   font-weight: 600;
 }
+/* Inline splash in the feed: the map takes whatever height the post leaves. */
+.splash {
+  gap: 6px;
+  padding: 10px 16px;
+}
+.splash p {
+  margin: 0;
+}
+.splash-map {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+.splash-land {
+  stroke: var(--shore);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.splash-pin path {
+  vector-effect: non-scaling-stroke;
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+}
+.splash-pin circle {
+  fill: var(--paper);
+}

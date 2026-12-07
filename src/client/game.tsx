@@ -177,10 +177,13 @@ export const App = () => {
       {view.kind === 'play' ? (
         <div className="actions">
           {view.pin ? (
-            <span className="small muted" role="status">
-              <PinnedIn pin={view.pin} />
-              <br />
-              Tap again to move it.
+            // Each line clips rather than wraps, so a long sub on a narrow
+            // phone can't grow the row and shrink the map mid-round.
+            <span className="small muted pin-status" role="status">
+              <span className="line">
+                <PinnedIn pin={view.pin} />
+              </span>
+              <span className="line">Tap again to move it.</span>
             </span>
           ) : (
             <span />

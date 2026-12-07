@@ -302,6 +302,15 @@ button:disabled {
   color: var(--primary);
   font-weight: 600;
 }
+.pin-status {
+  min-width: 0;
+}
+.pin-status .line {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* Inline splash in the feed: the map takes whatever height the post leaves. */
 .splash {
   gap: 6px;

@@ -1,6 +1,6 @@
 <div align="center">
 
-# r/wheredaily
+<img src="docs/media/readme-banner.png" alt="r/wheredaily: read a real post, pin where it was posted" width="100%">
 
 **Read a real Reddit post from yesterday. Pin where it was posted. See where everyone else pinned.**
 

@@ -12,14 +12,33 @@ export const WHOLE_MAP: Camera = { x: 0, y: 0, k: 1 };
 const clampNum = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 
-/** Keeps zoom in range and the view inside the map. */
+/**
+ * Keeps zoom in range and the centre of the view on the map. The map may slide
+ * part-way off screen, so a drag always moves it, even at the whole-map view
+ * (see settleView for how it returns).
+ */
 export const clampCamera = (c: Camera): Camera => {
   const k = clampNum(c.k, MIN_ZOOM, MAX_ZOOM);
+  const hw = MAP_W / k / 2;
+  const hh = MAP_H / k / 2;
   return {
     k,
-    x: clampNum(c.x, 0, MAP_W - MAP_W / k),
-    y: clampNum(c.y, 0, MAP_H - MAP_H / k),
+    x: clampNum(c.x, -hw, MAP_W - hw),
+    y: clampNum(c.y, -hh, MAP_H - hh),
   };
+};
+
+/** Below this zoom a finished gesture eases back to the whole map. */
+export const SETTLE_ZOOM = 1.15;
+
+/**
+ * Where the camera should ease to once a gesture ends: the whole map when the
+ * player is (nearly) zoomed out but has dragged it off centre, else null.
+ */
+export const settleView = (c: Camera): Camera | null => {
+  if (c.k >= SETTLE_ZOOM) return null;
+  const off = Math.abs(c.x) + Math.abs(c.y) + Math.abs(c.k - 1);
+  return off > 1e-6 ? WHOLE_MAP : null;
 };
 
 /** Zooms by `factor` keeping the map point `at` under the same screen spot. */

@@ -12,8 +12,10 @@ import {
   WHOLE_MAP,
   fitPoints,
   gestureStep,
+  SETTLE_ZOOM,
   panBy,
   screenToMap,
+  settleView,
   zoomAt,
 } from '../src/shared/camera';
 
@@ -73,13 +75,29 @@ void test('first-pin hint shows only on the first round until the first pin', as
   assert.equal(showFirstPinHint(2, 2, false), false);
 });
 
-void test('camera: zoom keeps the anchor point fixed and stays inside the map', () => {
+void test('camera: zoom keeps the anchor point fixed and the view centre on the map', () => {
   const z = zoomAt(WHOLE_MAP, { x: 500, y: 350 }, 2);
   assert.deepEqual(z, { k: 2, x: 250, y: 175 });
   assert.equal(zoomAt(WHOLE_MAP, { x: 0, y: 0 }, 100).k, MAX_ZOOM);
-  assert.deepEqual(zoomAt(z, { x: 10, y: 10 }, 0.01), WHOLE_MAP);
-  assert.deepEqual(panBy(WHOLE_MAP, 50, 50), WHOLE_MAP);
-  assert.deepEqual(panBy(z, 10_000, 10_000), { k: 2, x: 500, y: 350 });
+  const out = zoomAt(z, { x: 10, y: 10 }, 0.01);
+  assert.equal(out.k, 1);
+  assert.deepEqual(settleView(out), WHOLE_MAP);
+  // A drag moves the map even at the whole-map view...
+  assert.deepEqual(panBy(WHOLE_MAP, 50, 50), { k: 1, x: 50, y: 50 });
+  // ...but the centre of the view never leaves the map.
+  assert.deepEqual(panBy(z, 10_000, 10_000), { k: 2, x: 750, y: 525 });
+  assert.deepEqual(panBy(z, -10_000, -10_000), { k: 2, x: -250, y: -175 });
+});
+
+void test('camera: settleView eases back to the whole map only near zoom 1', () => {
+  assert.equal(settleView(WHOLE_MAP), null);
+  assert.deepEqual(settleView({ k: 1, x: 120, y: -40 }), WHOLE_MAP);
+  assert.deepEqual(
+    settleView({ k: SETTLE_ZOOM - 0.01, x: 0, y: 0 }),
+    WHOLE_MAP,
+  );
+  assert.equal(settleView({ k: SETTLE_ZOOM, x: 300, y: 200 }), null);
+  assert.equal(settleView({ k: 3, x: 300, y: 200 }), null);
 });
 
 // A phone-shaped map box: 340 x 600 px, so the 1000 x 700 map is letterboxed.

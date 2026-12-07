@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { CrowdView, GuessResult, Point } from '../../shared/api';
 import { ATLAS, atlasShapes, countryAt } from '../../shared/atlas';
 import {
   WHOLE_MAP,
+  easeInOut,
   flyStep,
   gestureStep,
   revealView,
   screenToMap,
+  settleView,
   viewBoxOf,
 } from '../../shared/camera';
 import type { Camera, Rect } from '../../shared/camera';
@@ -62,6 +64,111 @@ const PATH_OF = new Map(COUNTRIES.map((c) => [c.s.sub, c.d]));
 const COUNTRIES_BY_SIZE = [...COUNTRIES].sort(
   (a, b) => b.s.members - a.s.members,
 );
+// The land never changes either: one element, so React skips it on every pan frame.
+const LAND = (
+  <>
+    {CONTINENTS.map(({ r, d }) => (
+      <path key={r.id} className="coast" d={d} />
+    ))}
+    {COUNTRIES.map(({ s, d, fill }) => (
+      <path key={s.sub} className="country" d={d} style={{ fill }} />
+    ))}
+    {CONTINENTS.map(({ r, d }) => (
+      <path key={r.id} className="shore" d={d} />
+    ))}
+  </>
+);
+
+/**
+ * Continent and country names for a zoom: continents first, then countries
+ * biggest first, dropping overlaps. Hidden for the true sub, which has its own label.
+ */
+const labelLayer = (k: number, ppu: number, truthSub: string | undefined) => {
+  const u = 1 / (k * ppu); // one screen pixel in map units at this zoom
+  // Labels: continents first, then countries biggest first; drop overlaps.
+  const fade = continentOpacity(k);
+  // Fading continent names stop claiming space so country names can show.
+  const continentLabels =
+    fade >= 0.5
+      ? CONTINENTS.map(({ r, box }) => {
+          const { size, lines } = continentLabel(r.name, box, ppu, k);
+          const half = labelHalfWidth(lines, size) + 4 * u;
+          const x = Math.min(MAP_W - half, Math.max(half, r.x));
+          return { r, size, lines, x, half };
+        })
+      : [];
+  const countryLabels = COUNTRIES_BY_SIZE.flatMap(({ s, box }) => {
+    if (truthSub === s.sub) return [];
+    const size = countryLabelSize(`r/${s.sub}`, box, ppu, k);
+    return size ? [{ s, size }] : [];
+  });
+  const shownLabels = placeLabels(
+    [
+      ...continentLabels.map((c) => ({
+        id: c.r.id,
+        x: c.x,
+        y: c.r.y,
+        w: c.half * 2,
+        h: c.size * 1.1 * c.lines.length,
+      })),
+      ...countryLabels.map((c) => ({
+        id: `r/${c.s.sub}`,
+        x: c.s.x,
+        y: c.s.y,
+        w: labelWidth(`r/${c.s.sub}`, c.size),
+        h: c.size,
+      })),
+    ],
+    3 * u,
+  );
+  return (
+    <>
+      {countryLabels.map(
+        ({ s, size }) =>
+          shownLabels.has(`r/${s.sub}`) && (
+            <text
+              key={s.sub}
+              className="country-label"
+              x={s.x}
+              y={s.y}
+              fontSize={size}
+              textAnchor="middle"
+              dominantBaseline="middle"
+            >
+              r/{s.sub}
+            </text>
+          ),
+      )}
+      {continentLabels.map(({ r, size, lines, x }) => {
+        if (!shownLabels.has(r.id)) return null;
+        const y0 = r.y - ((lines.length - 1) * size * 1.1) / 2;
+        return (
+          <text
+            key={r.id}
+            className="continent-label"
+            x={x}
+            y={y0}
+            fontSize={size}
+            opacity={fade}
+            textAnchor="middle"
+            dominantBaseline="middle"
+          >
+            {lines.map((line, i) => (
+              <tspan key={i} x={x} dy={i === 0 ? 0 : size * 1.1}>
+                {line}
+              </tspan>
+            ))}
+          </text>
+        );
+      })}
+    </>
+  );
+};
+
+/** How long the map takes to ease back to the whole view after a drag. */
+const SETTLE_MS = 250;
+/** Wheel events this far apart count as one gesture. */
+const WHEEL_IDLE_MS = 200;
 
 /** Screen pixels a pointer may move and still count as a tap. */
 const TAP_SLOP = 8;
@@ -114,11 +221,50 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
   const [cam, setCamState] = useState<Camera>(initial);
   // Gestures read the camera synchronously; React state may lag behind batched events.
   const camRef = useRef<Camera>(initial);
+  // Gestures can fire several events per frame: render the camera at most once a frame.
+  const paintReq = useRef(0);
+  const paint = useRef(() => {
+    if (paintReq.current) return;
+    paintReq.current = requestAnimationFrame(() => {
+      paintReq.current = 0;
+      setCamState(camRef.current);
+    });
+  });
+  // After a gesture near the whole-map zoom, ease back to the whole map.
+  const settleReq = useRef(0);
+  const stopSettle = useRef(() => {
+    cancelAnimationFrame(settleReq.current);
+    settleReq.current = 0;
+  });
+  const settle = useRef(() => {
+    const from = camRef.current;
+    const to = settleView(from);
+    if (!to) return;
+    const reduced = prefersReducedMotion();
+    let t0: number | null = null;
+    const tick = (now: number) => {
+      t0 ??= now;
+      const t = reduced ? 1 : Math.min(1, (now - t0) / SETTLE_MS);
+      const c = flyStep(from, to, easeInOut(t));
+      camRef.current = c;
+      setCamState(c);
+      settleReq.current = t < 1 ? requestAnimationFrame(tick) : 0;
+    };
+    stopSettle.current();
+    settleReq.current = requestAnimationFrame(tick);
+  });
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(paintReq.current);
+      stopSettle.current();
+    },
+    [],
+  );
   // Only gestures call this: a real pan or pinch mid-flight takes the camera over.
   const setCam = (c: Camera) => {
     steered.current = true;
     camRef.current = c;
-    setCamState(c);
+    paint.current();
   };
   const g = useRef<Gesture>({ pointers: new Map(), start: null, moved: false });
 
@@ -168,10 +314,14 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
   useEffect(() => {
     const svg = ref.current;
     if (!svg) return;
+    let idle = 0;
     // Non-passive so the page itself never scrolls while zooming the map.
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       steered.current = true;
+      stopSettle.current();
+      clearTimeout(idle);
+      idle = window.setTimeout(() => settle.current(), WHEEL_IDLE_MS);
       const r = svg.getBoundingClientRect();
       const p = { x: e.clientX, y: e.clientY };
       const next = gestureStep(
@@ -182,21 +332,28 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
         Math.exp(-wheelPx(e) * 0.0015),
       );
       camRef.current = next;
-      setCamState(next);
+      paint.current();
     };
     svg.addEventListener('wheel', onWheel, { passive: false });
-    return () => svg.removeEventListener('wheel', onWheel);
+    return () => {
+      clearTimeout(idle);
+      svg.removeEventListener('wheel', onWheel);
+    };
   }, []);
 
   const forget = (id: number) => {
     const s = g.current;
-    s.pointers.delete(id);
+    if (!s.pointers.delete(id)) return;
     s.moved = true;
-    if (s.pointers.size === 0) s.start = null;
+    if (s.pointers.size === 0) {
+      s.start = null;
+      settle.current();
+    }
   };
 
   const onDown = (e: PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    stopSettle.current();
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -253,7 +410,10 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
     if (!s.pointers.has(e.pointerId)) return;
     const wasTap = s.pointers.size === 1 && !s.moved;
     s.pointers.delete(e.pointerId);
-    if (s.pointers.size === 0) s.start = null;
+    if (s.pointers.size === 0) {
+      s.start = null;
+      if (!wasTap) settle.current();
+    }
     const r = rect();
     if (!wasTap || !onPin || reveal || !r) return;
     const p = screenToMap(camRef.current, r, { x: e.clientX, y: e.clientY });
@@ -276,41 +436,11 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
   };
   const heat = reveal && crowd && crowd.pins.length > 0 ? crowd.pins : null;
 
-  // Labels: continents first, then countries biggest first; drop overlaps.
-  const fade = continentOpacity(cam.k);
-  // Fading continent names stop claiming space so country names can show.
-  const continentLabels =
-    fade >= 0.5
-      ? CONTINENTS.map(({ r, box }) => {
-          const { size, lines } = continentLabel(r.name, box, ppu, cam.k);
-          const half = labelHalfWidth(lines, size) + 4 * u;
-          const x = Math.min(MAP_W - half, Math.max(half, r.x));
-          return { r, size, lines, x, half };
-        })
-      : [];
-  const countryLabels = COUNTRIES_BY_SIZE.flatMap(({ s, box }) => {
-    if (reveal?.truth.sub === s.sub) return [];
-    const size = countryLabelSize(`r/${s.sub}`, box, ppu, cam.k);
-    return size ? [{ s, size }] : [];
-  });
-  const shownLabels = placeLabels(
-    [
-      ...continentLabels.map((c) => ({
-        id: c.r.id,
-        x: c.x,
-        y: c.r.y,
-        w: c.half * 2,
-        h: c.size * 1.1 * c.lines.length,
-      })),
-      ...countryLabels.map((c) => ({
-        id: `r/${c.s.sub}`,
-        x: c.s.x,
-        y: c.s.y,
-        w: labelWidth(`r/${c.s.sub}`, c.size),
-        h: c.size,
-      })),
-    ],
-    3 * u,
+  // Labels depend only on zoom and size, not on panning: recompute them only then.
+  const truthSub = reveal?.truth.sub;
+  const labels = useMemo(
+    () => labelLayer(cam.k, ppu, truthSub),
+    [cam.k, ppu, truthSub],
   );
 
   return (
@@ -336,15 +466,7 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
           />
         </radialGradient>
       </defs>
-      {CONTINENTS.map(({ r, d }) => (
-        <path key={r.id} className="coast" d={d} />
-      ))}
-      {COUNTRIES.map(({ s, d, fill }) => (
-        <path key={s.sub} className="country" d={d} style={{ fill }} />
-      ))}
-      {CONTINENTS.map(({ r, d }) => (
-        <path key={r.id} className="shore" d={d} />
-      ))}
+      {LAND}
       {here && !reveal && (
         <path className="country-picked" d={PATH_OF.get(here.sub) ?? ''} />
       )}
@@ -358,44 +480,7 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
       {truthPath && frame.truth > 0 && (
         <path className="country-truth" d={truthPath} opacity={frame.truth} />
       )}
-      {countryLabels.map(
-        ({ s, size }) =>
-          shownLabels.has(`r/${s.sub}`) && (
-            <text
-              key={s.sub}
-              className="country-label"
-              x={s.x}
-              y={s.y}
-              fontSize={size}
-              textAnchor="middle"
-              dominantBaseline="middle"
-            >
-              r/{s.sub}
-            </text>
-          ),
-      )}
-      {continentLabels.map(({ r, size, lines, x }) => {
-        if (!shownLabels.has(r.id)) return null;
-        const y0 = r.y - ((lines.length - 1) * size * 1.1) / 2;
-        return (
-          <text
-            key={r.id}
-            className="continent-label"
-            x={x}
-            y={y0}
-            fontSize={size}
-            opacity={fade}
-            textAnchor="middle"
-            dominantBaseline="middle"
-          >
-            {lines.map((line, i) => (
-              <tspan key={i} x={x} dy={i === 0 ? 0 : size * 1.1}>
-                {line}
-              </tspan>
-            ))}
-          </text>
-        );
-      })}
+      {labels}
       {reveal && lineEnd && (
         <>
           <line

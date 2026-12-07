@@ -199,8 +199,9 @@ h2 {
   stroke-width: 1.5;
   opacity: 0.6;
 }
-.crowd {
-  fill: var(--crowd);
+.crowd-heat {
+  fill: url(#crowd-heat);
+  pointer-events: none;
 }
 .actions {
   display: flex;

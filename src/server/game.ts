@@ -69,6 +69,11 @@ const k = {
 
 /** Value of a comment claim that was given back after a failed post. */
 const RELEASED = 'released';
+const PENDING = 'pending:';
+
+/** The comment key holds a comment id once posted; a claim or a released claim is not a post. */
+const isPosted = (v: string | undefined): boolean =>
+  v !== undefined && v !== RELEASED && !v.startsWith(PENDING);
 
 export type Game = ReturnType<typeof createGame>;
 
@@ -228,7 +233,7 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
      */
     async claimComment(dayId: string, user: string): Promise<boolean> {
       const key = k.commented(dayId, user);
-      const token = `pending:${Date.now()}:${Math.random()}`;
+      const token = `${PENDING}${Date.now()}:${Math.random()}`;
       const stored = await store.setIfAbsent(key, token);
       if (stored === token) return true;
       if (stored !== RELEASED) return false;
@@ -258,9 +263,10 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
           'Finish all rounds to see your result.',
         );
       }
-      const [rankAsc, players] = await Promise.all([
+      const [rankAsc, players, comment] = await Promise.all([
         store.zRank(k.board(dayId), user),
         store.zCard(k.board(dayId)),
+        store.get(k.commented(dayId, user)),
       ]);
       return {
         type: 'result',
@@ -271,6 +277,7 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
         players,
         streak: await getStreak(user),
         results,
+        commented: isPosted(comment),
       };
     },
   };

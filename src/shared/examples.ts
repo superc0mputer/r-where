@@ -57,6 +57,7 @@ export const exampleResult = {
   players: 31,
   streak: 3,
   results: [],
+  commented: false,
 } satisfies ResultResponse;
 
 export const exampleCommentRequest = {

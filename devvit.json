@@ -27,14 +27,14 @@
   "menu": {
     "items": [
       {
-        "label": "r/where: post today's map",
-        "description": "Creates today's r/where post in this subreddit",
+        "label": "r/wheredaily: post today's map",
+        "description": "Creates today's r/wheredaily post in this subreddit",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
       },
       {
-        "label": "r/where: clue mode",
+        "label": "r/wheredaily: clue mode",
         "description": "Shows and sets where new days get their clues",
         "location": "subreddit",
         "forUserType": "moderator",

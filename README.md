@@ -28,7 +28,7 @@ Open the day's post in [r/wheredaily](https://www.reddit.com/r/wheredaily) on th
 
 ## What it does
 
-- **Real posts, every day, by itself.** At 00:00 UTC the scheduler takes yesterday's top posts from 15 communities on the map and picks five. No one hand-picks a clue.
+- **Real posts, every day, by itself.** At 00:00 UTC the scheduler takes yesterday's top posts from 15 communities on the map and picks five. Nobody hand-picks the clues.
 - **A map of Reddit you can read.** 138 communities drawn as countries, sized by their measured subscriber counts and grouped into 13 topic continents.
 - **Fair clues.** The community's name, its nicknames ("F1", "Stardew Valley") and its acronyms ("AITA", "TIL") are hidden. NSFW, spoiler, mod, removed and grim posts never become clues.
 - **Score by distance.** A pin inside the right country scores the full 5,000. Elsewhere the score falls with distance.
@@ -51,7 +51,7 @@ flowchart LR
 
 The client is a React webview inside the post. The server is a Hono app on Devvit with Redis. A day is built once, saved in Redis and played by everyone. The answer never reaches the client before the guess: the day call returns titles only, and the guess call returns the truth with the score.
 
-If the Reddit API fails, the day is built from the last good set of live posts, minus anything used in the past week. Decisions are in [docs/adr/](docs/adr/), the API contract in [contracts/](contracts/README.md).
+If the Reddit API fails, the day is built from the last good set of live posts (at most 3 days old), minus anything used in the past 7 days. Only if none is left does it fall back to sample clues, which are marked as such on screen. Decisions are in [docs/adr/](docs/adr/), the API contract in [contracts/](contracts/README.md).
 
 ## Results
 

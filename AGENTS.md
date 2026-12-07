@@ -2,7 +2,7 @@
 Read first: the GitHub issue you're working on, DESIGN.md for any UI, the ADRs your change touches. Planning notes (strategy, build plan, playtests, outreach) are local only, in `.claude/plan/` (git-ignored); ask the architect if you need them.
 
 ## What this is
-r/where: a daily Devvit Web game. Read a real post from yesterday, drop a pin on our atlas of communities, score by distance, then see where everyone else pinned.
+r/wheredaily: a daily Devvit Web game. Read a real post from yesterday, drop a pin on our atlas of communities, score by distance, then see where everyone else pinned.
 
 ## Rules
 - Build only what a GitHub issue assigned to you asks for. New work needs an issue first.

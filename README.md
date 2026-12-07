@@ -1,4 +1,4 @@
-# r/where
+# r/wheredaily
 
 A daily map game on Reddit. Every day, five real posts from yesterday. Read one, drop a pin on the atlas where you think it was posted, and score by how close you land. Then see where everyone else pinned.
 

@@ -100,7 +100,10 @@ h2 {
   color: var(--ink);
   font-size: 14px;
   pointer-events: none;
-  white-space: nowrap;
+  /* One line when it fits, wraps inside the map when it doesn't. */
+  width: max-content;
+  max-width: calc(100% - 16px);
+  text-align: center;
 }
 .map {
   width: 100%;
@@ -225,6 +228,10 @@ button.ghost {
   background: transparent;
   color: var(--primary);
 }
+button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
@@ -232,6 +239,7 @@ button:disabled {
 .score {
   font-size: 28px;
   font-weight: 600;
+  line-height: 1.2;
 }
 .error {
   color: var(--danger);

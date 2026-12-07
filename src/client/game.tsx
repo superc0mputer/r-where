@@ -156,6 +156,16 @@ export const App = () => {
               {FIRST_PIN_HINT}
             </div>
           )}
+        {/* On the map, not under it: the action row keeps one height all round. */}
+        {view.kind === 'reveal' && (
+          <div className="hint" role="status">
+            {isFirstPlayer(view.crowd.n) ? (
+              <EmptyCrowd />
+            ) : (
+              `${view.crowd.n} players pinned this one`
+            )}
+          </div>
+        )}
         <AtlasMap
           key={round}
           pin={view.kind === 'play' ? view.pin : null}
@@ -184,18 +194,9 @@ export const App = () => {
         </div>
       ) : (
         <div className="actions">
-          <div>
-            <div className="score">
-              {fmt(view.result.score)}{' '}
-              <span className="muted small">/ {fmt(MAX_ROUND_SCORE)}</span>
-            </div>
-            {isFirstPlayer(view.crowd.n) ? (
-              <EmptyCrowd />
-            ) : (
-              <div className="small muted">
-                {view.crowd.n} players pinned this one.
-              </div>
-            )}
+          <div className="score">
+            {fmt(view.result.score)}{' '}
+            <span className="muted small">/ {fmt(MAX_ROUND_SCORE)}</span>
           </div>
           <button onClick={() => void next()}>
             {view.done ? 'See result' : 'Next post'}

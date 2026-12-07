@@ -15,6 +15,7 @@ import { FIRST_PIN_HINT, showFirstPinHint } from '../shared/onboarding';
 import { api, ApiError } from './api';
 import { isFirstPlayer } from '../shared/crowd';
 import { AtlasMap } from './components/AtlasMap';
+import { ResultCard } from './components/ResultCard';
 import { EmptyCrowd, ErrorState, Loading } from './components/States';
 
 type View =
@@ -98,36 +99,7 @@ export const App = () => {
       />
     );
 
-  if (view.kind === 'done') {
-    const r = view.result;
-    return (
-      <div className="screen">
-        <h1>Today’s map is done</h1>
-        <div className="card">
-          <div className="score">
-            {fmt(r.total)}{' '}
-            <span className="muted small">/ {fmt(r.maxTotal)}</span>
-          </div>
-          <div className="small muted">
-            Rank {r.rank} of {r.players} · streak {r.streak}
-          </div>
-        </div>
-        <table className="results">
-          <tbody>
-            {r.results.map((g) => (
-              <tr key={g.round}>
-                <td>
-                  {g.round + 1}. r/{g.truth.sub}
-                </td>
-                <td>{fmt(g.score)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="small muted">A new map unfolds at 00:00 UTC.</p>
-      </div>
-    );
-  }
+  if (view.kind === 'done') return <ResultCard result={view.result} />;
 
   const { day, round } = view;
   const clue = day.rounds[round];

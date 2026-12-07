@@ -1,0 +1,113 @@
+import { useState } from 'react';
+import { navigateTo, showToast } from '@devvit/web/client';
+import type { ResultResponse } from '../../shared/api';
+import {
+  COMMENT_FAILED,
+  bestRound,
+  commentRefused,
+  inOrder,
+  roundShare,
+  streakLine,
+  subUrl,
+} from '../../shared/result';
+import type { CommentState } from '../../shared/result';
+import { api, ApiError } from '../api';
+
+const fmt = (n: number) => n.toLocaleString('en-US');
+
+const buttonLabel = (c: CommentState): string =>
+  c.kind === 'posting'
+    ? 'Posting…'
+    : c.kind === 'posted'
+      ? 'Posted'
+      : c.kind === 'failed' && c.retry
+        ? 'Try again'
+        : 'Comment my result';
+
+const statusLine = (c: CommentState): string | null =>
+  c.kind === 'posted'
+    ? c.again
+      ? 'You already posted today’s result.'
+      : 'Posted under today’s post.'
+    : c.kind === 'failed'
+      ? c.message
+      : null;
+
+/**
+ * The end of the day: total, rank and streak, one row per round, then the two
+ * Reddit actions. Fits a phone screen without scrolling.
+ */
+export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
+  const [comment, setComment] = useState<CommentState>({ kind: 'idle' });
+  const rounds = inOrder(r.results);
+  const best = bestRound(r.results);
+
+  const post = async () => {
+    setComment({ kind: 'posting' });
+    try {
+      await api.comment({ dayId: r.dayId });
+      setComment({ kind: 'posted', again: false });
+      showToast({ text: 'Result posted', appearance: 'success' });
+    } catch (e) {
+      setComment(
+        e instanceof ApiError
+          ? commentRefused(e.body.code, e.message)
+          : COMMENT_FAILED,
+      );
+    }
+  };
+
+  const status = statusLine(comment);
+  const canPost =
+    comment.kind === 'idle' || (comment.kind === 'failed' && comment.retry);
+
+  return (
+    <div className="screen result">
+      <h1>Today’s map is done</h1>
+      <div className="card">
+        <div className="score">
+          {fmt(r.total)}{' '}
+          <span className="muted small">/ {fmt(r.maxTotal)}</span>
+        </div>
+        <div className="small muted">
+          Rank {r.rank} of {r.players} · {streakLine(r.streak)}
+        </div>
+      </div>
+      <ol className="card strip" aria-label="Your rounds">
+        {rounds.map((g) => (
+          <li key={g.round}>
+            <span className="strip-n muted">{g.round + 1}</span>
+            <span className="strip-sub">r/{g.truth.sub}</span>
+            <span className="strip-bar" aria-hidden="true">
+              <span style={{ width: `${roundShare(g.score) * 100}%` }} />
+            </span>
+            <span className="strip-score">{fmt(g.score)}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="result-actions">
+        <button
+          className={comment.kind === 'posted' ? 'done' : undefined}
+          disabled={!canPost}
+          onClick={() => void post()}
+        >
+          {buttonLabel(comment)}
+        </button>
+        {best && (
+          <button
+            className="ghost"
+            onClick={() => navigateTo(subUrl(best.truth.sub))}
+          >
+            Join r/{best.truth.sub}
+          </button>
+        )}
+      </div>
+      <p
+        className={`small ${comment.kind === 'failed' ? 'error' : 'muted'}`}
+        role="status"
+      >
+        {status ?? 'A new map unfolds at 00:00 UTC.'}
+      </p>
+    </div>
+  );
+};

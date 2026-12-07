@@ -19,7 +19,7 @@ import {
 } from '../shared/constants';
 import { previousDayId } from '../shared/day';
 import { pickPlaylist } from '../shared/playlist';
-import { distance, nearestSub, scoreFor } from '../shared/scoring';
+import { distance, scorePin, subUnder } from '../shared/scoring';
 import type { ClueSource, Store } from './ports';
 
 export type StoredDay = {
@@ -193,9 +193,9 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
         round,
         pin,
         truth: { sub: truth.sub, region: truth.region, x: truth.x, y: truth.y },
-        nearest: nearestSub(pin).sub,
+        nearest: subUnder(pin).sub,
         distance: Math.round(dist),
-        score: scoreFor(dist),
+        score: scorePin(pin, truth),
       };
       const next = [...results, result];
       await store.set(k.results(dayId, user), JSON.stringify(next));

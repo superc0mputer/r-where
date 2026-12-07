@@ -1,17 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { CrowdView, GuessResult, Point } from '../../shared/api';
-import { ATLAS } from '../../shared/atlas';
+import { ATLAS, atlasShapes, countryAt } from '../../shared/atlas';
 import {
   WHOLE_MAP,
   fitPoints,
   gestureStep,
   screenToMap,
-  showSubLabels,
   viewBoxOf,
 } from '../../shared/camera';
 import type { Camera, Rect } from '../../shared/camera';
 import { MAP_H, MAP_W } from '../../shared/constants';
+import { pathOf } from '../../shared/hexgrid';
+import {
+  continentLabel,
+  continentOpacity,
+  countryLabelSize,
+  labelHalfWidth,
+  labelWidth,
+  placeLabels,
+} from '../../shared/labels';
 
 type Props = {
   pin: Point | null;
@@ -19,6 +27,33 @@ type Props = {
   crowd: CrowdView | null;
   onPin?: (p: Point) => void;
 };
+
+/** Share of the continent colour in each shade; the rest is plain land. */
+const SHADES = [64, 44, 80, 34, 72, 54];
+
+// Outlines never change, so build their path data once.
+const { countries, continents } = atlasShapes();
+const COUNTRIES = ATLAS.subs.map((s) => {
+  const shape = countries.get(s.sub);
+  return {
+    s,
+    d: shape ? pathOf(shape.rings) : '',
+    box: shape?.box ?? { x0: s.x, y0: s.y, x1: s.x, y1: s.y },
+    fill: `color-mix(in oklab, var(--hue-${s.region}) ${SHADES[s.shade % SHADES.length] ?? 50}%, var(--land))`,
+  };
+});
+const CONTINENTS = ATLAS.regions.map((r) => {
+  const shape = continents.get(r.id);
+  return {
+    r,
+    d: shape ? pathOf(shape.rings) : '',
+    box: shape?.box ?? { x0: r.x, y0: r.y, x1: r.x, y1: r.y },
+  };
+});
+const PATH_OF = new Map(COUNTRIES.map((c) => [c.s.sub, c.d]));
+const COUNTRIES_BY_SIZE = [...COUNTRIES].sort(
+  (a, b) => b.s.members - a.s.members,
+);
 
 /** Screen pixels a pointer may move and still count as a tap. */
 const TAP_SLOP = 8;
@@ -59,6 +94,21 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
   const g = useRef<Gesture>({ pointers: new Map(), start: null, moved: false });
 
   const rect = (): Rect | null => ref.current?.getBoundingClientRect() ?? null;
+
+  // Screen pixels per map unit at zoom 1, for label sizes.
+  const [ppu, setPpu] = useState(0.5);
+  useEffect(() => {
+    const svg = ref.current;
+    if (!svg) return;
+    const obs = new ResizeObserver(([e]) => {
+      if (!e) return;
+      const { width, height } = e.contentRect;
+      if (width > 0 && height > 0)
+        setPpu(Math.min(width / MAP_W, height / MAP_H));
+    });
+    obs.observe(svg);
+    return () => obs.disconnect();
+  }, []);
 
   useEffect(() => {
     const svg = ref.current;
@@ -159,8 +209,47 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
 
   const onLost = (e: PointerEvent<SVGSVGElement>) => forget(e.pointerId);
 
-  const u = 1 / cam.k; // size of one on-screen unit at this zoom
+  const u = 1 / (cam.k * ppu); // one screen pixel in map units at this zoom
   const shown = reveal?.pin ?? pin;
+  const here = shown ? countryAt(shown) : undefined;
+  const truthPath = reveal ? (PATH_OF.get(reveal.truth.sub) ?? null) : null;
+
+  // Labels: continents first, then countries biggest first; drop overlaps.
+  const fade = continentOpacity(cam.k);
+  // Fading continent names stop claiming space so country names can show.
+  const continentLabels =
+    fade >= 0.5
+      ? CONTINENTS.map(({ r, box }) => {
+          const { size, lines } = continentLabel(r.name, box, ppu, cam.k);
+          const half = labelHalfWidth(lines, size) + 4 * u;
+          const x = Math.min(MAP_W - half, Math.max(half, r.x));
+          return { r, size, lines, x, half };
+        })
+      : [];
+  const countryLabels = COUNTRIES_BY_SIZE.flatMap(({ s, box }) => {
+    if (reveal?.truth.sub === s.sub) return [];
+    const size = countryLabelSize(`r/${s.sub}`, box, ppu, cam.k);
+    return size ? [{ s, size }] : [];
+  });
+  const shownLabels = placeLabels(
+    [
+      ...continentLabels.map((c) => ({
+        id: c.r.id,
+        x: c.x,
+        y: c.r.y,
+        w: c.half * 2,
+        h: c.size * 1.1 * c.lines.length,
+      })),
+      ...countryLabels.map((c) => ({
+        id: `r/${c.s.sub}`,
+        x: c.s.x,
+        y: c.s.y,
+        w: labelWidth(`r/${c.s.sub}`, c.size),
+        h: c.size,
+      })),
+    ],
+    3 * u,
+  );
 
   return (
     <svg
@@ -176,46 +265,60 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
       onPointerCancel={onLost}
       onLostPointerCapture={onLost}
     >
-      {ATLAS.regions.map((r) => (
-        <ellipse
-          key={r.id}
-          className="region"
-          cx={r.x}
-          cy={r.y + 10}
-          rx={115}
-          ry={95}
-        />
+      {CONTINENTS.map(({ r, d }) => (
+        <path key={r.id} className="coast" d={d} />
       ))}
-      {ATLAS.subs.map((s) => (
-        <g key={s.sub}>
-          <circle className="sub-dot" cx={s.x} cy={s.y} r={3 * u} />
-          {showSubLabels(cam) && (
+      {COUNTRIES.map(({ s, d, fill }) => (
+        <path key={s.sub} className="country" d={d} style={{ fill }} />
+      ))}
+      {CONTINENTS.map(({ r, d }) => (
+        <path key={r.id} className="shore" d={d} />
+      ))}
+      {here && !reveal && (
+        <path className="country-picked" d={PATH_OF.get(here.sub) ?? ''} />
+      )}
+      {truthPath && <path className="country-truth" d={truthPath} />}
+      {countryLabels.map(
+        ({ s, size }) =>
+          shownLabels.has(`r/${s.sub}`) && (
             <text
-              className="sub-label"
-              x={s.x + 5 * u}
-              y={s.y + 4 * u}
-              fontSize={11 * u}
+              key={s.sub}
+              className="country-label"
+              x={s.x}
+              y={s.y}
+              fontSize={size}
+              textAnchor="middle"
+              dominantBaseline="middle"
             >
-              {s.sub}
+              r/{s.sub}
             </text>
-          )}
-        </g>
-      ))}
-      {ATLAS.regions.map((r) => (
-        <text
-          key={r.id}
-          className="region-label"
-          x={r.x}
-          y={r.y - 70}
-          fontSize={16 * u}
-          textAnchor="middle"
-        >
-          {r.name}
-        </text>
-      ))}
+          ),
+      )}
+      {continentLabels.map(({ r, size, lines, x }) => {
+        if (!shownLabels.has(r.id)) return null;
+        const y0 = r.y - ((lines.length - 1) * size * 1.1) / 2;
+        return (
+          <text
+            key={r.id}
+            className="continent-label"
+            x={x}
+            y={y0}
+            fontSize={size}
+            opacity={fade}
+            textAnchor="middle"
+            dominantBaseline="middle"
+          >
+            {lines.map((line, i) => (
+              <tspan key={i} x={x} dy={i === 0 ? 0 : size * 1.1}>
+                {line}
+              </tspan>
+            ))}
+          </text>
+        );
+      })}
       {reveal &&
         crowd?.pins.map((p, i) => (
-          <circle key={i} className="crowd" cx={p.x} cy={p.y} r={9 * u} />
+          <circle key={i} className="crowd" cx={p.x} cy={p.y} r={6 * u} />
         ))}
       {reveal && (
         <>
@@ -231,19 +334,32 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
             className="truth"
             cx={reveal.truth.x}
             cy={reveal.truth.y}
-            r={9 * u}
+            r={6 * u}
           />
           <text
             className="truth-label"
-            x={reveal.truth.x + 12 * u}
-            y={reveal.truth.y - 10 * u}
+            x={reveal.truth.x}
+            y={reveal.truth.y - 12 * u}
             fontSize={15 * u}
+            textAnchor="middle"
           >
             r/{reveal.truth.sub}
           </text>
         </>
       )}
-      {shown && <circle className="pin" cx={shown.x} cy={shown.y} r={8 * u} />}
+      {shown && (
+        <g className="pin">
+          <path
+            d={`M${shown.x} ${shown.y}l${-9 * u} ${-15 * u}a${10.5 * u} ${10.5 * u} 0 1 1 ${18 * u} 0z`}
+          />
+          <circle
+            className="pin-dot"
+            cx={shown.x}
+            cy={shown.y - 21 * u}
+            r={3.5 * u}
+          />
+        </g>
+      )}
     </svg>
   );
 };

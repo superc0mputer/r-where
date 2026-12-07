@@ -9,6 +9,7 @@ import type {
   Point,
   ResultResponse,
 } from '../shared/api';
+import { countryAt } from '../shared/atlas';
 import { MAX_ROUND_SCORE } from '../shared/constants';
 import { FIRST_PIN_HINT, showFirstPinHint } from '../shared/onboarding';
 import { api, ApiError } from './api';
@@ -35,6 +36,18 @@ type View =
       done: boolean;
     }
   | { kind: 'done'; day: DayResponse; result: ResultResponse };
+
+/** Names the country under your pin, so you know what you are locking in. */
+const PinnedIn = ({ pin }: { pin: Point }) => {
+  const sub = countryAt(pin)?.sub;
+  return sub ? (
+    <>
+      Pinned in <strong className="picked">r/{sub}</strong>
+    </>
+  ) : (
+    <>Pinned at sea</>
+  );
+};
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const msg = (e: unknown) =>
@@ -182,7 +195,11 @@ export const App = () => {
       {view.kind === 'play' ? (
         <div className="actions">
           {view.pin ? (
-            <span className="small muted">Tap again to move it.</span>
+            <span className="small muted" role="status">
+              <PinnedIn pin={view.pin} />
+              <br />
+              Tap again to move it.
+            </span>
           ) : (
             <span />
           )}

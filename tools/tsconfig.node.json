@@ -7,7 +7,7 @@
     "exactOptionalPropertyTypes": false,
     "rootDir": ".."
   },
-  "include": ["../vite.config.ts", "../tests/**/*", "../scripts/**/*.ts"],
+  "include": ["../vite.config.ts", "../tests/**/*", "../scripts/**/*.ts", "../scripts/**/*.json"],
   "exclude": [],
   "references": [{ "path": "./tsconfig.server.json" }, { "path": "./tsconfig.shared.json" }]
 }

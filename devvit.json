@@ -68,6 +68,6 @@
     "build": "./node_modules/.bin/vite build"
   },
   "dev": {
-    "subreddit": "rwheredaily_dev3"
+    "subreddit": "wheredaily"
   }
 }

@@ -76,5 +76,8 @@
   },
   "dev": {
     "subreddit": "wheredaily"
+  },
+  "marketingAssets": {
+    "icon": "assets/icon.png"
   }
 }

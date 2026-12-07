@@ -51,7 +51,7 @@ flowchart LR
 
 The client is a React webview inside the post. The server is a Hono app on Devvit with Redis. A day is built once, saved in Redis and played by everyone. The answer never reaches the client before the guess: the day call returns titles only, and the guess call returns the truth with the score.
 
-If the Reddit API fails, the day is built from the last good set of live posts (at most 3 days old), minus anything used in the past 7 days. Only if none is left does it fall back to sample clues, which are marked as such on screen. Decisions are in [docs/adr/](docs/adr/), the API contract in [contracts/](contracts/README.md).
+If the Reddit API fails, the day is built from the last good set of live posts (at most 3 days old), minus anything used in the past 7 days. If none is left it uses a bundled set of real posts, and only after that sample clues, which are marked as such on screen. Decisions are in [docs/adr/](docs/adr/), the API contract in [contracts/](contracts/README.md).
 
 ## Results
 
@@ -73,7 +73,7 @@ make check     # types, lint, tests, build
 make preview   # http://localhost:5174 with sample clues
 ```
 
-On Reddit: `npm run login` once, then `make deploy`. Steps in [deploy/README.md](deploy/README.md).
+On Reddit: `npm run login` once, then `make deploy`. Steps in the [development guide](docs/development.md#shipping-to-reddit).
 
 The local preview uses sample clues, marked "Sample clue" on screen. Real posts need Reddit: in the sub's mod menu, set **r/wheredaily: clue mode** to `live`.
 
@@ -86,7 +86,14 @@ The local preview uses sample clues, marked "Sample clue" on screen. Real posts 
 
 ## Docs
 
-[AGENTS.md](AGENTS.md) · [DESIGN.md](DESIGN.md) · [Contract](contracts/README.md) · [ADRs](docs/adr/) · [CLAIMS.md](CLAIMS.md) · [Issues](https://github.com/superc0mputer/r-where/issues)
+| Guide | For |
+|---|---|
+| [How to play](docs/how-to-play.md) | Players: rounds, scoring, result card, streaks |
+| [How it works](docs/how-it-works.md) | Judges and the curious: how a day is made, the map, fair play, what is stored |
+| [Moderators](docs/moderators.md) | Running the app in a subreddit: daily post, menu, clue modes |
+| [Development](docs/development.md) | Setup, commands, shipping, map and art updates |
+
+For contributors: [AGENTS.md](AGENTS.md) · [DESIGN.md](DESIGN.md) · [Contract](contracts/README.md) · [ADRs](docs/adr/) · [CLAIMS.md](CLAIMS.md) · [Issues](https://github.com/superc0mputer/r-where/issues)
 
 ## Team
 

@@ -51,7 +51,7 @@ flowchart LR
 
 The client is a React webview inside the post. The server is a Hono app on Devvit with Redis. A day is built once, saved in Redis and played by everyone. The answer never reaches the client before the guess: the day call returns titles only, and the guess call returns the truth with the score.
 
-If the Reddit API fails, the day is built from the last good set of live posts (at most 3 days old), minus anything used in the past 7 days. Only if none is left does it fall back to sample clues, which are marked as such on screen. Decisions are in [docs/adr/](docs/adr/), the API contract in [contracts/](contracts/README.md).
+If the Reddit API fails, the day is built from the last good set of live posts (at most 3 days old), minus anything used in the past 7 days. If none is left it uses a bundled set of real posts, and only after that sample clues, which are marked as such on screen. Decisions are in [docs/adr/](docs/adr/), the API contract in [contracts/](contracts/README.md).
 
 ## Results
 

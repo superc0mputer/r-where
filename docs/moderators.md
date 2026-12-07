@@ -4,7 +4,7 @@ For moderators of a subreddit that runs the app (today: [r/wheredaily](https://w
 
 ## What happens on its own
 
-- **When the app is installed,** it creates today's post right away.
+- **When the app is installed,** it creates today's post right away. That first day uses sample clues, because new installs start in fake mode.
 - **Every day at 00:00 UTC,** it builds a new day and creates a new post titled `r/wheredaily · <date> · 5 posts, 5 pins`.
 - **Every post opens today's map,** so older posts still work. They just show the current day.
 
@@ -18,7 +18,7 @@ Open the subreddit's **⋯** menu (on desktop, next to the subreddit name; in th
 |---|---|---|
 | **r/wheredaily: post today's map** | Creates another post for today's map. It doesn't change the day. | If today's post was deleted or you want it at the top again. |
 | **r/wheredaily: clue mode** | Shows and sets where new days get their clues. | Once, when setting up: choose **live**. |
-| **r/wheredaily: test live clues** | Builds a day from live posts without saving it, then shows how many clues it found and how long it took. The full list goes to the app logs. | To check that live clues work before a real day depends on it. |
+| **r/wheredaily: test live clues** | Builds a day from live posts without saving it, then shows how many clues it found and how long it took. The details go to the app logs. | To check that live clues work before a real day depends on it. |
 | **r/wheredaily: measure atlas** | Reads every map community's member count and writes it to the logs. | Maintainers only, when updating the map sizes. |
 
 ## Clue modes
@@ -35,7 +35,7 @@ A day is built once, the first time anyone opens it or the scheduler runs. Chang
 
 1. Set **clue mode** to **live**.
 2. After the next 00:00 UTC run, open the new post on a phone and play it through once.
-3. Delete any old posts whose clues say "Sample clue".
+3. Delete older posts (like the one made at install) so players land on the newest one.
 4. Make sure the newest post is the one you link to.
 
 ## Logs
@@ -43,11 +43,13 @@ A day is built once, the first time anyone opens it or the scheduler runs. Chang
 The app's logs show the daily run, failed API calls and the output of the test and measure items:
 
 ```bash
-./node_modules/.bin/devvit logs wheredaily
+./node_modules/.bin/devvit logs wheredaily --since 1d
 ```
+
+Run it from the project folder. It keeps streaming new lines; stop it with Ctrl-C.
 
 ## If something goes wrong
 
-- **No new post this morning:** check the logs for `daily-post failed`. Use **post today's map** to create one; the day itself is built on first open.
+- **No new post this morning:** check the logs for `daily-post failed`, then use **post today's map**. It builds the day and creates the post; if it fails too, the logs say why.
 - **"Sample clue" on a real day:** the mode was fake when the day was built. Set it to live; the next day will be real.
-- **A bad clue:** clues can't be swapped once a day exists. Note it and add a word to the filter (`GRIM_WORDS` in `src/server/clues/live.ts`) for future days.
+- **A bad clue:** clues can't be swapped once a day exists. Note it and ask a maintainer to add the word to the filter (`GRIM_WORDS` in `src/server/clues/live.ts`) and deploy, for future days.

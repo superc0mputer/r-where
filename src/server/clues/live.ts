@@ -33,13 +33,15 @@ export type RejectReason =
 
 /**
  * Topics a casual daily game shouldn't serve, whatever Reddit's NSFW flag
- * says: violence, death, sexual content, slurs. Whole words, any case.
+ * says: violence, death, sexual content, slurs, swearing. Whole words, any
+ * case. Kept narrow on purpose: "dead", "kill", "cancer" alone hit games,
+ * films and charities (Dead Space, Kill Bill, Cancer Research).
  */
 export const GRIM_WORDS = [
-  'rape', 'raped', 'rapist', 'sexual', 'sex', 'porn', 'nude', 'naked',
-  'murder', 'murdered', 'killed', 'killing', 'kill', 'shooting', 'shot dead',
-  'suicide', 'died', 'dies', 'death', 'dead', 'funeral', 'cancer',
-  'abuse', 'abused', 'assault', 'kidnapping', 'n-word', 'nazi', 'genocide',
+  'rape', 'raped', 'rapist', 'sexual', 'porn', 'nude', 'naked',
+  'murder', 'murdered', 'killed', 'killing', 'shooting',
+  'suicide', 'died', 'dies', 'funeral', 'terminal cancer',
+  'abuse', 'abused', 'sexual assault', 'kidnapping', 'n-word', 'nazi', 'genocide',
   // Swearing: fine on Reddit, but not in a clue card judges see.
   'fuck', 'fucking', 'fucked', 'shit', 'shitty', 'bullshit', 'cunt', 'bitch',
 ];
@@ -53,7 +55,9 @@ export const rejectReason = (p: PostLike): RejectReason | null => {
   if (p.removed) return 'removed';
   if (p.distinguishedBy) return 'mod';
   if (p.title.trim().split(/\s+/).length < MIN_TITLE_WORDS) return 'short';
-  if (GRIM.test(p.title) || GRIM.test(p.body ?? '')) return 'grim';
+  // Only the part of the body a player would see counts.
+  if (GRIM.test(p.title) || GRIM.test((p.body ?? '').slice(0, BODY_CHARS)))
+    return 'grim';
   return null;
 };
 

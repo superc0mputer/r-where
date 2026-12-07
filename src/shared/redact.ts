@@ -81,8 +81,9 @@ const LEADING_TAGS = /^(\s*\[[^\]]{1,30}\]\s*)+/;
 export const stripMarkdown = (s: string): string =>
   s
     .replace(/^#{1,6}\s+/gm, '')
-    .replace(/\*\*|__|~~/g, '')
-    .replace(/(^|\s)\*([^*\s][^*]*)\*(?=\s|[.,!?]|$)/g, '$1$2')
+    .replace(/(\*\*|~~)(\S[^\n]*?)\1/g, '$2')
+    .replace(/(^|\s)__([^_\s][^_\n]*?)__(?=\s|[,!?]|\.(?:\s|$)|$)/g, '$1$2')
+    .replace(/(^|\s)\*([^*\s][^*\n]*)\*(?=\s|[.,!?]|$)/g, '$1$2')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/\s+/g, ' ')
@@ -101,7 +102,7 @@ export const redact = (text: string, sub: string): string => {
   }
   return out
     .replace(/(…\s*){2,}/g, '… ')
-    .replace(/^\s*…\s*[:.,\-–—]+\s*/, '')
+    .replace(/^\s*…\s*(:|\s[-–—])\s*/, '')
     .trim();
 };
 

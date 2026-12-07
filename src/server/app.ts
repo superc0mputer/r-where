@@ -1,6 +1,12 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import type { ErrorResponse, GuessRequest } from '../shared/api';
+import type {
+  CommentRequest,
+  CommentResponse,
+  ErrorResponse,
+  GuessRequest,
+} from '../shared/api';
+import { shareText } from '../shared/share';
 import { dayIdFor, isDayId } from '../shared/day';
 import type { Game } from './game';
 import { GameError } from './game';
@@ -11,6 +17,13 @@ export type AppDeps = {
   /** Current player. Devvit: the Reddit user. Preview: a header or a default. */
   username: (c: Context) => Promise<string>;
   now?: () => Date;
+  /**
+   * Posts a comment as the player under the day's post and returns its id.
+   * Devvit: reddit.submitComment as the user. Missing in the preview.
+   */
+  postComment?: (text: string) => Promise<string>;
+  /** Best effort after the last round, e.g. the streak flair. Errors are logged. */
+  onDayDone?: (user: string, streak: number) => Promise<void>;
 };
 
 const statusFor = {
@@ -19,6 +32,7 @@ const statusFor = {
   already_guessed: 409,
   out_of_order: 409,
   not_finished: 409,
+  already_commented: 409,
 } as const;
 
 const fail = (c: Context, err: unknown) => {
@@ -40,6 +54,8 @@ export const createApi = ({
   game,
   username,
   now = () => new Date(),
+  postComment,
+  onDayDone,
 }: AppDeps) => {
   const api = new Hono();
 
@@ -74,7 +90,17 @@ export const createApi = ({
         x: body.x,
         y: body.y,
       };
-      return c.json(await (await game()).guess(req, await username(c)));
+      const g = await game();
+      const user = await username(c);
+      const res = await g.guess(req, user);
+      if (res.done && onDayDone) {
+        try {
+          await onDayDone(user, (await g.result(req.dayId, user)).streak);
+        } catch (err) {
+          console.error('onDayDone failed', err);
+        }
+      }
+      return c.json(res);
     } catch (err) {
       return fail(c, err);
     }
@@ -86,6 +112,32 @@ export const createApi = ({
       if (!isDayId(q))
         throw new GameError('bad_request', 'Expected ?dayId=YYYY-MM-DD.');
       return c.json(await (await game()).result(q, await username(c)));
+    } catch (err) {
+      return fail(c, err);
+    }
+  });
+
+  api.post('/comment', async (c) => {
+    try {
+      const body = await c.req
+        .json<Partial<CommentRequest>>()
+        .catch(() => ({}) as Partial<CommentRequest>);
+      if (!isDayId(body.dayId))
+        throw new GameError('bad_request', 'Expected {dayId}.');
+      if (!postComment)
+        throw new GameError('not_found', 'Comments only work on Reddit.');
+      const g = await game();
+      const user = await username(c);
+      const result = await g.result(body.dayId, user);
+      if (await g.hasCommented(body.dayId, user))
+        throw new GameError(
+          'already_commented',
+          'You already posted your result today.',
+        );
+      const text = shareText(result);
+      const commentId = await postComment(text);
+      await g.markCommented(body.dayId, user, commentId);
+      return c.json<CommentResponse>({ type: 'comment', commentId, text });
     } catch (err) {
       return fail(c, err);
     }

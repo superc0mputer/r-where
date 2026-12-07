@@ -1,0 +1,113 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createApi } from '../src/server/app';
+import { createGame } from '../src/server/game';
+import { memoryStore } from '../src/server/store/memory';
+import { sourcesFor } from '../src/server/sources';
+import type { CommentResponse, ErrorResponse, ResultResponse } from '../src/shared/api';
+import { exampleComment } from '../src/shared/examples';
+import { shareText, squareFor, streakFlair } from '../src/shared/share';
+import { ATLAS } from '../src/shared/atlas';
+
+const DAY = '2026-12-02';
+const json = (body: unknown) => ({
+  method: 'POST',
+  body: JSON.stringify(body),
+  headers: { 'Content-Type': 'application/json' },
+});
+
+const setup = (withComments = true) => {
+  const game = createGame(memoryStore(), sourcesFor('fake'));
+  const posted: string[] = [];
+  const flairs: Array<[string, number]> = [];
+  const api = createApi({
+    game: async () => game,
+    username: async () => 'alice',
+    now: () => new Date(`${DAY}T12:00:00Z`),
+    ...(withComments
+      ? {
+          postComment: async (text: string) => {
+            posted.push(text);
+            return `t1_${posted.length}`;
+          },
+        }
+      : {}),
+    onDayDone: async (user, streak) => {
+      flairs.push([user, streak]);
+    },
+  });
+  const playAll = async () => {
+    const s = ATLAS.subs[0];
+    for (let round = 0; round < 5; round++)
+      await api.request('/guess', json({ dayId: DAY, round, x: s?.x, y: s?.y }));
+  };
+  return { api, posted, flairs, playAll };
+};
+
+void test('comment: refused before the day is finished', async () => {
+  const { api, posted } = setup();
+  const res = await api.request('/comment', json({ dayId: DAY }));
+  assert.equal(res.status, 409);
+  assert.equal(((await res.json()) as ErrorResponse).code, 'not_finished');
+  assert.equal(posted.length, 0);
+});
+
+void test('comment: posts a spoiler-free result once, then already_commented', async () => {
+  const { api, posted, playAll } = setup();
+  await playAll();
+  const res = await api.request('/comment', json({ dayId: DAY }));
+  assert.equal(res.status, 200);
+  const body = (await res.json()) as CommentResponse;
+  assert.deepEqual(Object.keys(body).sort(), Object.keys(exampleComment).sort());
+  assert.equal(body.text, posted[0]);
+  assert.match(body.text, /^r\/wheredaily 2026-12-02 · [\d,]+ \/ 25,000/);
+  // Spoiler-free: no sub from the atlas appears in the text.
+  for (const s of ATLAS.subs)
+    assert.ok(!body.text.includes(`r/${s.sub}`), `names r/${s.sub}`);
+  const again = await api.request('/comment', json({ dayId: DAY }));
+  assert.equal(again.status, 409);
+  assert.equal(((await again.json()) as ErrorResponse).code, 'already_commented');
+  assert.equal(posted.length, 1);
+});
+
+void test('comment: bad body is 400, no poster (preview without Reddit) is 404', async () => {
+  const { api } = setup();
+  assert.equal((await api.request('/comment', json({}))).status, 400);
+  const none = setup(false);
+  await none.playAll();
+  assert.equal((await none.api.request('/comment', json({ dayId: DAY }))).status, 404);
+});
+
+void test('flair hook runs once, after the last round, with the streak', async () => {
+  const { flairs, playAll } = setup();
+  await playAll();
+  assert.deepEqual(flairs, [['alice', 1]]);
+});
+
+void test('share text: squares by score, singular streak, no commas in flair', () => {
+  assert.equal(squareFor(5000), '🟩');
+  assert.equal(squareFor(2500), '🟨');
+  assert.equal(squareFor(100), '🟥');
+  const r: ResultResponse = {
+    type: 'result',
+    dayId: DAY,
+    total: 12345,
+    maxTotal: 25000,
+    rank: 1,
+    players: 2,
+    streak: 1,
+    results: [4500, 3000, 0, 5000, 1000].map((score, round) => ({
+      round,
+      score,
+      pin: { x: 0, y: 0 },
+      truth: { sub: 'Plumbing', region: 'home', x: 0, y: 0 },
+      nearest: 'Plumbing',
+      distance: 0,
+    })),
+  };
+  assert.equal(
+    shareText(r),
+    'r/wheredaily 2026-12-02 · 12,345 / 25,000\n\n🟩🟨🟥🟩🟥\n\n🔥 1-day streak · rank 1 of 2',
+  );
+  assert.ok(!streakFlair(1234).includes(','));
+});

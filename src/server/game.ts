@@ -50,7 +50,8 @@ export class GameError extends Error {
       | 'not_found'
       | 'already_guessed'
       | 'out_of_order'
-      | 'not_finished',
+      | 'not_finished'
+      | 'already_commented',
     message: string,
   ) {
     super(message);
@@ -63,6 +64,7 @@ const k = {
   crowd: (d: string, r: number) => `crowd:${d}:${r}`,
   board: (d: string) => `board:${d}`,
   streak: (u: string) => `streak:${u}`,
+  commented: (d: string, u: string) => `commented:${d}:${u}`,
 };
 
 export type Game = ReturnType<typeof createGame>;
@@ -215,6 +217,19 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
         crowd: await crowdFor(dayId, round, user),
         done,
       };
+    },
+
+    /** Whether the player already posted their result for the day (ADR 0006). */
+    async hasCommented(dayId: string, user: string): Promise<boolean> {
+      return (await store.get(k.commented(dayId, user))) !== undefined;
+    },
+
+    async markCommented(
+      dayId: string,
+      user: string,
+      commentId: string,
+    ): Promise<void> {
+      await store.set(k.commented(dayId, user), commentId);
     },
 
     async result(dayId: string, user: string): Promise<ResultResponse> {

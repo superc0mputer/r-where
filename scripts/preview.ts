@@ -23,6 +23,11 @@ app.route(
       c.req.header('x-rwhere-user') ??
       new URL(c.req.header('referer') ?? 'http://x').searchParams.get('u') ??
       'preview-player',
+    // No Reddit here: print the comment instead of posting it (ADR 0006).
+    postComment: async (text) => {
+      console.log(`[preview] would comment:\n${text}`);
+      return `preview-${Date.now()}`;
+    },
   }),
 );
 app.get('/', (c) => c.redirect('/game.html'));

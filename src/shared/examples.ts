@@ -3,6 +3,8 @@
  * and the examples are not updated. Also used by tests and docs.
  */
 import type {
+  CommentRequest,
+  CommentResponse,
   DayResponse,
   ErrorResponse,
   GuessRequest,
@@ -56,6 +58,16 @@ export const exampleResult = {
   streak: 3,
   results: [],
 } satisfies ResultResponse;
+
+export const exampleCommentRequest = {
+  dayId: '2026-12-02',
+} satisfies CommentRequest;
+
+export const exampleComment = {
+  type: 'comment',
+  commentId: 't1_abc123',
+  text: 'r/wheredaily 2026-12-02 · 18,250 / 25,000\n\n🟩🟨🟩🟥🟩\n\n🔥 3-day streak · rank 4 of 31',
+} satisfies CommentResponse;
 
 export const exampleError = {
   type: 'error',

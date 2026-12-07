@@ -18,6 +18,7 @@ import { dayIdFor } from '../shared/day';
 import { clueModeForm, getClueMode, modeFromForm, setClueMode } from './config';
 import { MEMBERS_LOG_PREFIX, measureMembers, measuredCount } from './measure';
 import { ATLAS } from '../shared/atlas';
+import { streakFlair } from '../shared/share';
 
 /**
  * Devvit entry. Clue mode lives in Redis key `config:clueMode` (fake|cached|live),
@@ -62,6 +63,22 @@ app.route(
   createApi({
     game: gameFor,
     username: async () => (await reddit.getCurrentUsername()) ?? 'anonymous',
+    // ADR 0006: the result comment goes under the post being played, as the player.
+    postComment: async (text) => {
+      const postId = context.postId;
+      if (!postId) throw new Error('no post in context');
+      return (await reddit.submitComment({ id: postId, text, runAs: 'USER' }))
+        .id;
+    },
+    onDayDone: async (user, streak) => {
+      const subredditName = context.subredditName;
+      if (!subredditName || user === 'anonymous') return;
+      await reddit.setUserFlair({
+        subredditName,
+        username: user,
+        text: streakFlair(streak),
+      });
+    },
   }),
 );
 

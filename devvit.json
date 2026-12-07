@@ -39,6 +39,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/clue-mode"
+      },
+      {
+        "label": "r/wheredaily: measure atlas",
+        "description": "Reads subscriber counts of all atlas subs and logs them",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/measure-atlas"
       }
     ]
   },
@@ -59,5 +66,8 @@
   "scripts": {
     "dev": "./node_modules/.bin/vite build --watch",
     "build": "./node_modules/.bin/vite build"
+  },
+  "dev": {
+    "subreddit": "wheredaily"
   }
 }

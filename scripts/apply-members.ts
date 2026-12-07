@@ -44,12 +44,13 @@ export const applyMembers = (
       const sub = /"sub": "([^"]+)"/.exec(line)?.[1];
       if (!sub) return line;
       const n = counts.get(sub.toLowerCase());
-      if (typeof n !== 'number') {
+      // 0 means Reddit hid the count (private or quarantined): keep the estimate.
+      if (typeof n !== 'number' || n <= 0) {
         missing.push(sub);
         return line;
       }
       updated++;
-      return line.replace(/"members": [0-9.]+/, `"members": ${toMillions(n)}`);
+      return line.replace(/"members": [0-9.eE+-]+/, `"members": ${toMillions(n)}`);
     })
     .join('\n')
     .replace(

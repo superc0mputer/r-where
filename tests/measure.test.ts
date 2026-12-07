@@ -28,18 +28,19 @@ void test('apply-members: rounds to 2 significant figures, keeps unmeasured subs
   assert.equal(toMillions(1_234_567), 1.2);
   assert.equal(toMillions(34_567), 0.035);
   const m = parseLog(
-    'noise\n2026-12-07 ATLAS_MEMBERS {"measuredAt":"2026-12-07T12:00:00.000Z","counts":{"askreddit":51000000,"funny":null}}\n',
+    'noise\n2026-12-07 ATLAS_MEMBERS {"measuredAt":"2026-12-07T12:00:00.000Z","counts":{"askreddit":51000000,"funny":null,"pics":0}}\n',
   );
   const source = [
     '{',
     '  "note": "old",',
     '    { "sub": "AskReddit", "region": "frontpage", "members": 50, "near": [] },',
-    '    { "sub": "funny", "region": "frontpage", "members": 66, "near": [] }',
+    '    { "sub": "funny", "region": "frontpage", "members": 66, "near": [] },',
+    '    { "sub": "pics", "region": "frontpage", "members": 31, "near": [] }',
     '}',
   ].join('\n');
   const { text, updated, missing } = applyMembers(source, m);
   assert.equal(updated, 1);
-  assert.deepEqual(missing, ['funny']);
+  assert.deepEqual(missing, ['funny', 'pics']);
   assert.match(text, /"sub": "AskReddit", "region": "frontpage", "members": 51,/);
   assert.match(text, /"members": 66,/);
   assert.match(text, /measured from the Reddit API on 2026-12-07/);

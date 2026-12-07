@@ -98,3 +98,5 @@ The local preview uses sample clues, marked "Sample clue" on screen. Real posts 
 ## Credits
 
 Map: our own atlas, laid out by `make atlas` from a hand-made source ([ADR 0005](docs/adr/0005-country-map.md)). Template: Reddit's devvit-template-react (BSD-3-Clause).
+
+<img src="docs/media/readme-footer.png" alt="" width="100%">

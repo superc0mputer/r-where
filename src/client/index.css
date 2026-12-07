@@ -193,7 +193,7 @@ h2 {
 .truth-label {
   font-family: var(--font);
   font-weight: 600;
-  fill: var(--accent);
+  fill: var(--accent-text);
   paint-order: stroke;
   stroke: var(--paper);
   stroke-width: 4px;

@@ -13,6 +13,7 @@ import {
   continentLabel,
   continentOpacity,
   countryLabelSize,
+  labelWidth,
   placeLabels,
 } from '../src/shared/labels';
 import { MAX_ROUND_SCORE } from '../src/shared/constants';
@@ -101,6 +102,17 @@ void test('labels: countries appear when zoomed in, continents fade out', () => 
   assert.ok(fs && fs * 0.35 * 4 >= MIN_LABEL_PX);
   assert.equal(continentOpacity(1), 1);
   assert.equal(continentOpacity(3), 0);
+  // Fade window (#48, #49): full at 1.2x, half at 1.5x, gone at 1.8x.
+  assert.equal(continentOpacity(1.2), 1);
+  assert.ok(Math.abs(continentOpacity(1.5) - 0.5) < 1e-9);
+  assert.equal(continentOpacity(1.8), 0);
+  // A name may run up to 1.6x past its country's width, but never under 10 px.
+  const narrow = { x0: 0, y0: 0, x1: 20, y1: 100 };
+  const over = countryLabelSize('r/abc', narrow, 1, 1);
+  assert.ok(over !== null);
+  const w = labelWidth('r/abc', over);
+  assert.ok(w > 20 && w <= 20 * 1.6 + 1e-9, `width ${w}`);
+  assert.equal(countryLabelSize('r/abc', { x0: 0, y0: 0, x1: 12, y1: 100 }, 1, 1), null);
   // Wide land: one line at full size. Narrow land: two lines, never under 10 px.
   const at = (w: number) =>
     continentLabel(

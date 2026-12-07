@@ -4,7 +4,8 @@ Reference look: the app icon's palette on a world atlas: the pin's orange for th
 | Token | Light | Meaning (one per colour) |
 |---|---|---|
 | `--primary` / `--on-primary` | #1360c4 / #fff | interactive only: buttons, your pin, the country you pinned |
-| `--accent` / `--accent-wash` | #ff5a14 (icon pin orange) / 28% | the signature element only: the true country, its outline and label (and the one pin on the feed splash, #39) |
+| `--accent` / `--accent-wash` | #ff5a14 (icon pin orange) / 28% | the signature element only: the true country and its outline (and the one pin on the feed splash, #39) |
+| `--accent-text` | #c2410c light, #ff6a2a dark | the true country's name on the map: same orange family, dark enough for 4.5:1 text contrast (#49) |
 | `--crowd` | primary at 30% | other players' pins |
 | `--ink` / `--muted` / `--border` | #0b2545 / #4a6788 / #cfe3f5 | text / secondary / lines |
 | `--canvas` / `--paper` | #eef7ff / #fff | page / cards |

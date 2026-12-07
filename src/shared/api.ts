@@ -62,6 +62,8 @@ export type ResultResponse = {
   players: number;
   streak: number;
   results: GuessResult[];
+  /** True once the player's result comment for this day is posted (ADR 0007). */
+  commented: boolean;
 };
 
 /** POST /api/comment: posts the player's spoiler-free result as a comment, as them (ADR 0006). */

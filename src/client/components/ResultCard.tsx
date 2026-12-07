@@ -38,7 +38,9 @@ const statusLine = (c: CommentState): string | null =>
  * Reddit actions. Fits a phone screen without scrolling.
  */
 export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
-  const [comment, setComment] = useState<CommentState>({ kind: 'idle' });
+  const [comment, setComment] = useState<CommentState>(
+    r.commented ? { kind: 'posted', again: true } : { kind: 'idle' },
+  );
   const rounds = inOrder(r.results);
   const best = bestRound(r.results);
 

@@ -70,6 +70,34 @@ void test('comment: posts a spoiler-free result once, then already_commented', a
   assert.equal(posted.length, 1);
 });
 
+void test('result says commented only after the comment is posted (#42)', async () => {
+  const { api, playAll } = setup();
+  await playAll();
+  const result = async () =>
+    ((await (await api.request(`/result?dayId=${DAY}`)).json()) as ResultResponse).commented;
+  assert.equal(await result(), false);
+  await api.request('/comment', json({ dayId: DAY }));
+  assert.equal(await result(), true);
+});
+
+void test('result is not commented while a post failed and its claim was released', async () => {
+  const game = createGame(memoryStore(), sourcesFor('fake'));
+  const api = createApi({
+    game: async () => game,
+    username: async () => 'alice',
+    now: () => new Date(`${DAY}T12:00:00Z`),
+    postComment: async () => {
+      throw new Error('reddit down');
+    },
+  });
+  const s = ATLAS.subs[0];
+  for (let round = 0; round < 5; round++)
+    await api.request('/guess', json({ dayId: DAY, round, x: s?.x, y: s?.y }));
+  assert.equal((await api.request('/comment', json({ dayId: DAY }))).status, 500);
+  const r = (await (await api.request(`/result?dayId=${DAY}`)).json()) as ResultResponse;
+  assert.equal(r.commented, false);
+});
+
 void test('comment: bad body is 400, no poster (preview without Reddit) is 404', async () => {
   const { api } = setup();
   assert.equal((await api.request('/comment', json({}))).status, 400);
@@ -96,6 +124,7 @@ void test('share text: squares by score, singular streak, no commas in flair', (
     rank: 1,
     players: 2,
     streak: 1,
+    commented: false,
     results: [4500, 3000, 0, 5000, 1000].map((score, round) => ({
       round,
       score,

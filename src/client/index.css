@@ -306,6 +306,8 @@ button:disabled {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
+  background: var(--sea);
+  border-radius: var(--r-card);
 }
 .splash-land {
   stroke: var(--shore);

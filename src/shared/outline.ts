@@ -61,7 +61,9 @@ const nums = (xs: number[]): string =>
 /**
  * A compact SVG path: integer coordinates, each ring an absolute move then
  * relative lines, repeated points dropped. Deltas are taken between rounded
- * points, so rounding never accumulates.
+ * points, so rounding never accumulates. A ring that rounds to fewer than
+ * three distinct points (a speck) is left out: it would draw nothing, and a
+ * bare `l` would break the rest of the path.
  */
 export const compactPath = (rings: Point[][]): string =>
   rings
@@ -76,6 +78,7 @@ export const compactPath = (rings: Point[][]): string =>
         deltas.push(p.x - prev.x, p.y - prev.y);
         prev = p;
       }
+      if (deltas.length < 4) return '';
       return `M${nums([first.x, first.y])}l${nums(deltas)}z`;
     })
     .join('');

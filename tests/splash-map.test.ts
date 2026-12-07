@@ -54,4 +54,18 @@ void test('outline: compactPath rounds, goes relative, drops repeats', () => {
     ],
   ]);
   assert.equal(d, 'M0 0l10 0-7-5z');
+  // A speck that rounds to one point is dropped, the next ring still draws.
+  const two = compactPath([
+    [
+      { x: 5.1, y: 5.2 },
+      { x: 5.3, y: 4.9 },
+      { x: 4.8, y: 5.1 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 4, y: 0 },
+      { x: 0, y: 3 },
+    ],
+  ]);
+  assert.equal(two, 'M0 0l4 0-4 3z');
 });

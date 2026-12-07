@@ -4,7 +4,7 @@ Reference look: Reddit's own palette on a world atlas: orangered for the answer,
 | Token | Light | Meaning (one per colour) |
 |---|---|---|
 | `--primary` / `--on-primary` | #115bca / #fff | interactive only: buttons, your pin, the country you pinned |
-| `--accent` / `--accent-wash` | #ff4500 (orangered) / 28% | the signature element only: the true country, its outline and label |
+| `--accent` / `--accent-wash` | #ff4500 (orangered) / 28% | the signature element only: the true country, its outline and label (and the one pin on the feed splash, #39) |
 | `--crowd` | primary at 30% | other players' pins |
 | `--ink` / `--muted` / `--border` | #0f1a1c / #576f76 / #dbe4e8 | text / secondary / lines |
 | `--canvas` / `--paper` | #f6f8f9 / #fff | page / cards |

@@ -14,6 +14,8 @@ import { liveSource } from './clues/live';
 import { sourcesFor } from './sources';
 import { dayIdFor } from '../shared/day';
 import { clueModeForm, getClueMode, modeFromForm, setClueMode } from './config';
+import { MEMBERS_LOG_PREFIX, measureMembers, measuredCount } from './measure';
+import { ATLAS } from '../shared/atlas';
 
 /**
  * Devvit entry. Clue mode lives in Redis key `config:clueMode` (fake|cached|live),
@@ -96,6 +98,26 @@ app.post('/internal/form/clue-mode', async (c) => {
       appearance: 'success',
     },
   });
+});
+
+app.post('/internal/menu/measure-atlas', async (c) => {
+  // Issue #28: real subscriber counts for the atlas. Read back with `devvit logs`.
+  try {
+    const result = await measureMembers(
+      ATLAS.subs.map((s) => s.sub),
+      async (sub) =>
+        (await reddit.getSubredditInfoByName(sub)).subscribersCount,
+      store,
+      new Date(),
+    );
+    console.log(MEMBERS_LOG_PREFIX + JSON.stringify(result));
+    return c.json<UiResponse>({
+      showToast: `Measured ${measuredCount(result)} of ${ATLAS.subs.length} subs`,
+    });
+  } catch (err) {
+    console.error('measure-atlas failed', err);
+    return c.json<UiResponse>({ showToast: 'Could not measure the atlas' });
+  }
 });
 
 app.post('/internal/scheduler/daily-post', async (c) => {

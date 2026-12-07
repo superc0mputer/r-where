@@ -46,7 +46,7 @@ const createDailyPost = async () => {
   const dayId = dayIdFor(new Date());
   await (await gameFor()).ensureDay(dayId);
   return await reddit.submitCustomPost({
-    title: `r/where · ${dayId} · 5 posts, 5 pins`,
+    title: `r/wheredaily · ${dayId} · 5 posts, 5 pins`,
   });
 };
 

@@ -30,5 +30,5 @@ app.use('/*', serveStatic({ root: './dist/client' }));
 
 const port = Number(process.env.PORT ?? 5174);
 serve({ fetch: app.fetch, port }, () =>
-  console.log(`r/where preview (${mode}) on http://localhost:${port}`),
+  console.log(`r/wheredaily preview (${mode}) on http://localhost:${port}`),
 );

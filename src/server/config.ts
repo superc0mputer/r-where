@@ -28,7 +28,7 @@ export const clueModeForm = (
 ): ShowForm<{ mode: string[] }> => ({
   name: 'clueMode',
   form: {
-    title: 'r/where clue mode',
+    title: 'r/wheredaily clue mode',
     description: `Now: ${current}. Applies from the next day that gets created.`,
     acceptLabel: 'Save',
     fields: [

@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "rwhere",
+  "name": "rwheredaily",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -57,7 +57,7 @@
     "onAppInstall": "/internal/triggers/on-app-install"
   },
   "scripts": {
-    "dev": "vite build --watch",
-    "build": "vite build"
+    "dev": "./node_modules/.bin/vite build --watch",
+    "build": "./node_modules/.bin/vite build"
   }
 }

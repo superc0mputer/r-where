@@ -21,10 +21,10 @@ Built for Reddit's **Game of the Day** hackathon 2026, as an Interactive Post on
 
 Open the day's post in [r/wheredaily](https://www.reddit.com/r/wheredaily) on the Reddit app or on reddit.com.
 
-1. Tap **Unfold today's map**, then read the clue: the title of a post from yesterday, with the community's name hidden.
+1. Tap **Play today's map**, then read the clue: the title of a post from yesterday, with the community's name hidden.
 2. Tap the map where you think it was posted. Every country is a community, every continent a topic.
 3. **Lock pin.** The true community lights up, with your score out of 5,000 and other players' pins.
-4. After five posts: your total, your rank today and your streak. A new map unfolds at 00:00 UTC.
+4. After five posts: your total, your rank today and your streak. A new map comes at 00:00 UTC.
 
 ## What it does
 

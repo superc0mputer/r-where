@@ -108,7 +108,7 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
         className={`small ${comment.kind === 'failed' ? 'error' : 'muted'}`}
         role="status"
       >
-        {status ?? 'A new map unfolds at 00:00 UTC.'}
+        {status ?? 'A new map comes at 00:00 UTC.'}
       </p>
     </div>
   );

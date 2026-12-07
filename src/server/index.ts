@@ -10,7 +10,9 @@ import type { UiResponse, TriggerResponse } from '@devvit/web/shared';
 import { createApi } from './app';
 import { createGame } from './game';
 import { devvitStore } from './store/redis';
-import { liveSource } from './clues/live';
+import { LIVE_TEST_LOG_PREFIX, liveReport, liveSource } from './clues/live';
+import { lastLiveSource, rememberLive } from './clues/last-live';
+import { pickPlaylist } from '../shared/playlist';
 import { sourcesFor } from './sources';
 import { dayIdFor } from '../shared/day';
 import { clueModeForm, getClueMode, modeFromForm, setClueMode } from './config';
@@ -21,7 +23,7 @@ import { ATLAS } from '../shared/atlas';
  * Devvit entry. Clue mode lives in Redis key `config:clueMode` (fake|cached|live),
  * default fake until docs/adr/0003 says otherwise for the demo sub.
  */
-const live = liveSource(async (sub) =>
+const topPosts = async (sub: string) =>
   (
     await reddit
       .getTopPosts({ subredditName: sub, timeframe: 'day', limit: 10 })
@@ -36,13 +38,14 @@ const live = liveSource(async (sub) =>
     stickied: p.stickied,
     removed: p.removed,
     distinguishedBy: p.distinguishedBy,
-  })),
-);
+  }));
 
 const store = devvitStore();
+const live = rememberLive(liveSource(topPosts), store);
+const lastLive = lastLiveSource(store);
 
 const gameFor = async () =>
-  createGame(store, sourcesFor(await getClueMode(store), live));
+  createGame(store, sourcesFor(await getClueMode(store), live, lastLive));
 
 const createDailyPost = async () => {
   const dayId = dayIdFor(new Date());
@@ -117,6 +120,24 @@ app.post('/internal/menu/measure-atlas', async (c) => {
   } catch (err) {
     console.error('measure-atlas failed', err);
     return c.json<UiResponse>({ showToast: 'Could not measure the atlas' });
+  }
+});
+
+app.post('/internal/menu/test-live-clues', async (c) => {
+  // Issue #10: build a playlist from live posts without saving it; log only.
+  try {
+    const report = await liveReport(
+      topPosts,
+      `test-${Date.now()}`,
+      pickPlaylist,
+    );
+    console.log(LIVE_TEST_LOG_PREFIX + JSON.stringify(report));
+    return c.json<UiResponse>({
+      showToast: `${report.picks.length} clues from ${report.usable} usable of ${report.raw} posts in ${(report.ms / 1000).toFixed(1)} s`,
+    });
+  } catch (err) {
+    console.error('test-live-clues failed', err);
+    return c.json<UiResponse>({ showToast: 'Live clues failed: see logs' });
   }
 });
 

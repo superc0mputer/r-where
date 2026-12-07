@@ -46,6 +46,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/measure-atlas"
+      },
+      {
+        "label": "r/wheredaily: test live clues",
+        "description": "Builds a day from live posts without saving it and logs the picks",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/test-live-clues"
       }
     ]
   },

@@ -156,6 +156,16 @@ export const App = () => {
               {FIRST_PIN_HINT}
             </div>
           )}
+        {/* On the map, not under it: the action row keeps one height all round. */}
+        {view.kind === 'reveal' && (
+          <div className="hint" role="status">
+            {isFirstPlayer(view.crowd.n) ? (
+              <EmptyCrowd />
+            ) : (
+              `${view.crowd.n} players pinned this one`
+            )}
+          </div>
+        )}
         <AtlasMap
           key={round}
           pin={view.kind === 'play' ? view.pin : null}
@@ -167,10 +177,13 @@ export const App = () => {
       {view.kind === 'play' ? (
         <div className="actions">
           {view.pin ? (
-            <span className="small muted" role="status">
-              <PinnedIn pin={view.pin} />
-              <br />
-              Tap again to move it.
+            // Each line clips rather than wraps, so a long sub on a narrow
+            // phone can't grow the row and shrink the map mid-round.
+            <span className="small muted pin-status" role="status">
+              <span className="line">
+                <PinnedIn pin={view.pin} />
+              </span>
+              <span className="line">Tap again to move it.</span>
             </span>
           ) : (
             <span />
@@ -184,18 +197,9 @@ export const App = () => {
         </div>
       ) : (
         <div className="actions">
-          <div>
-            <div className="score">
-              {fmt(view.result.score)}{' '}
-              <span className="muted small">/ {fmt(MAX_ROUND_SCORE)}</span>
-            </div>
-            {isFirstPlayer(view.crowd.n) ? (
-              <EmptyCrowd />
-            ) : (
-              <div className="small muted">
-                {view.crowd.n} players pinned this one.
-              </div>
-            )}
+          <div className="score">
+            {fmt(view.result.score)}{' '}
+            <span className="muted small">/ {fmt(MAX_ROUND_SCORE)}</span>
           </div>
           <button onClick={() => void next()}>
             {view.done ? 'See result' : 'Next post'}

@@ -24,7 +24,6 @@ export const ErrorState = ({
   </div>
 );
 
-/** Shown when nobody else has pinned this round yet. */
-export const EmptyCrowd = () => (
-  <div className="small muted">{FIRST_PLAYER_LINE}</div>
-);
+/** Shown when nobody else has pinned this round yet. Plain text: it sits in
+ * the map's crowd pill and takes the pill's colour. */
+export const EmptyCrowd = () => <>{FIRST_PLAYER_LINE}</>;

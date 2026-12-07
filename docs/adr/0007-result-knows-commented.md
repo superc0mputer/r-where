@@ -1,5 +1,5 @@
 # 0007. The result says whether the player already commented
-Status: proposed (2026-12-07, issue #42; needs the architect's approval)
+Status: accepted (2026-12-07, architect; issue #42)
 ## Context
 After a reload the result card showed "Comment my result" again, even when the player had already posted. It only switched to "You already posted today's result." after a tap and a 409 `already_commented` (ADR 0006).
 ## Decision

@@ -64,12 +64,23 @@ export type ResultResponse = {
   results: GuessResult[];
 };
 
+/** POST /api/comment: posts the player's spoiler-free result as a comment, as them (ADR 0006). */
+export type CommentRequest = { dayId: string };
+
+export type CommentResponse = {
+  type: 'comment';
+  commentId: string;
+  /** The text that was posted, so the client can show it. Never names a sub. */
+  text: string;
+};
+
 export type ErrorCode =
   | 'bad_request'
   | 'not_found'
   | 'already_guessed'
   | 'out_of_order'
   | 'not_finished'
+  | 'already_commented'
   | 'internal';
 
 export type ErrorResponse = { type: 'error'; code: ErrorCode; message: string };

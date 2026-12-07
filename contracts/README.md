@@ -16,6 +16,7 @@ Endpoints (all under `/api`, user comes from Reddit, never from the body):
 | `GET /api/day[?dayId=]` | | `DayResponse`: today's 5 clues without answers, my results so far, streak |
 | `POST /api/guess` | `GuessRequest {dayId, round, x, y}` | `GuessResponse`: truth, distance, score, crowd pins, done |
 | `GET /api/result?dayId=` | | `ResultResponse`: total, rank, players, streak (409 `not_finished` before round 5) |
+| `POST /api/comment` | `CommentRequest {dayId}` | `CommentResponse`: comment id and the spoiler-free text posted as the player (409 `not_finished`, 409 `already_commented`; ADR 0006) |
 
 Errors: `ErrorResponse {type:'error', code, message}` with 400/404/409/500.
 

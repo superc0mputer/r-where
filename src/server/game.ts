@@ -50,7 +50,8 @@ export class GameError extends Error {
       | 'not_found'
       | 'already_guessed'
       | 'out_of_order'
-      | 'not_finished',
+      | 'not_finished'
+      | 'already_commented',
     message: string,
   ) {
     super(message);
@@ -63,7 +64,11 @@ const k = {
   crowd: (d: string, r: number) => `crowd:${d}:${r}`,
   board: (d: string) => `board:${d}`,
   streak: (u: string) => `streak:${u}`,
+  commented: (d: string, u: string) => `commented:${d}:${u}`,
 };
+
+/** Value of a comment claim that was given back after a failed post. */
+const RELEASED = 'released';
 
 export type Game = ReturnType<typeof createGame>;
 
@@ -215,6 +220,33 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
         crowd: await crowdFor(dayId, round, user),
         done,
       };
+    },
+
+    /**
+     * Claims the day's one result comment for the player before posting, so
+     * two quick taps can't post twice (ADR 0006). False if already taken.
+     */
+    async claimComment(dayId: string, user: string): Promise<boolean> {
+      const key = k.commented(dayId, user);
+      const token = `pending:${Date.now()}:${Math.random()}`;
+      const stored = await store.setIfAbsent(key, token);
+      if (stored === token) return true;
+      if (stored !== RELEASED) return false;
+      await store.set(key, token);
+      return true;
+    },
+
+    /** Gives the claim back after a failed post, so the player can try again. */
+    async releaseComment(dayId: string, user: string): Promise<void> {
+      await store.set(k.commented(dayId, user), RELEASED);
+    },
+
+    async markCommented(
+      dayId: string,
+      user: string,
+      commentId: string,
+    ): Promise<void> {
+      await store.set(k.commented(dayId, user), commentId);
     },
 
     async result(dayId: string, user: string): Promise<ResultResponse> {

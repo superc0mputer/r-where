@@ -51,7 +51,7 @@
     --on-primary: #071a33;
     --accent: #ff6a2a;
     --accent-wash: rgba(255, 106, 42, 0.32);
-  --accent-text: #ff6a2a;
+    --accent-text: #ff6a2a;
     --crowd: rgba(47, 155, 240, 0.35);
     --success: #7bc47f;
     --danger: #ff8a80;

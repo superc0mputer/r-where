@@ -112,7 +112,9 @@ void test('labels: countries appear when zoomed in, continents fade out', () => 
   assert.ok(over !== null);
   const w = labelWidth('r/abc', over);
   assert.ok(w > 20 && w <= 20 * 1.6 + 1e-9, `width ${w}`);
-  assert.equal(countryLabelSize('r/abc', { x0: 0, y0: 0, x1: 12, y1: 100 }, 1, 1), null);
+  // 17 wide fits 9.4 px: dropped at a 10 px floor, kept if the floor fell to 8.
+  assert.equal(countryLabelSize('r/abc', { x0: 0, y0: 0, x1: 17, y1: 100 }, 1, 1), null);
+  assert.equal(MIN_LABEL_PX, 10);
   // Wide land: one line at full size. Narrow land: two lines, never under 10 px.
   const at = (w: number) =>
     continentLabel(

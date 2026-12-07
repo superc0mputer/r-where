@@ -1,20 +1,20 @@
 # DESIGN.md (binding for src/client)
-Reference look: Reddit's own palette on a world atlas: orangered for the answer, Reddit blue for actions, light neutral surfaces, and pastel continents on a blue sea (issue #26, ADR 0005). Tokens are in `src/client/tokens.css`; no colour outside them.
+Reference look: the app icon's palette on a world atlas: the pin's orange for the answer, the icon's deep blue for actions, sky-blue surfaces and sea, and the icon's hexagon colours for the continents (issue #26, ADR 0005; colours taken from `scripts/make-icon.py`). Tokens are in `src/client/tokens.css`; no colour outside them.
 
 | Token | Light | Meaning (one per colour) |
 |---|---|---|
-| `--primary` / `--on-primary` | #115bca / #fff | interactive only: buttons, your pin, the country you pinned |
-| `--accent` / `--accent-wash` | #ff4500 (orangered) / 28% | the signature element only: the true country, its outline and label (and the one pin on the feed splash, #39) |
+| `--primary` / `--on-primary` | #1360c4 / #fff | interactive only: buttons, your pin, the country you pinned |
+| `--accent` / `--accent-wash` | #ff5a14 (icon pin orange) / 28% | the signature element only: the true country, its outline and label (and the one pin on the feed splash, #39) |
 | `--crowd` | primary at 30% | other players' pins |
-| `--ink` / `--muted` / `--border` | #0f1a1c / #576f76 / #dbe4e8 | text / secondary / lines |
-| `--canvas` / `--paper` | #f6f8f9 / #fff | page / cards |
-| `--sea` / `--coast` / `--shore` / `--land` | #cde4f4 / #b2d3ec / #7d9fb8 / #fff | open water / shallow water / coastline / base of every country shade and country borders |
+| `--ink` / `--muted` / `--border` | #0b2545 / #4a6788 / #cfe3f5 | text / secondary / lines |
+| `--canvas` / `--paper` | #eef7ff / #fff | page / cards |
+| `--sea` / `--coast` / `--shore` / `--land` | #bfe6ff / #9ed5fb / #4c9fdc / #fff | open water / shallow water / coastline / base of every country shade and country borders |
 | `--hue-<region>` | one per continent | a continent's colour family; countries use 6 shades mixed with `--land`, and neighbours never share a shade |
 | `--success` / `--danger` | #2e7d32 / #c62828 | states only (errors) |
 
-Map: every sub is a country and every region a continent. Continent names show at the whole-map view and fade out from 1.5x zoom. A country name (r/…) shows once it fits inside the country at 8 px or more. Labels never overlap: continents go first, then countries, biggest first. Marks (pin, truth, crowd) keep a fixed size on screen.
+Map: every sub is a country and every region a continent. Continent names show at the whole-map view and fade out between 1.2x and 1.8x zoom. A country name (r/…) shows once it reads at 10 px or more; it may run past its country's width (up to 1.6x). Labels never overlap: continents go first, then countries, biggest first. Marks (pin, truth, crowd) keep a fixed size on screen. Dragging the map never selects its names.
 
-Dark mode: same tokens, redefined under `prefers-color-scheme: dark` and `[data-theme='dark']`.
+Dark mode: same tokens on the icon's deep navy (#0b3d80 sea, #2f9bf0 actions), redefined under `prefers-color-scheme: dark` and `[data-theme='dark']`.
 
 Type: one family (`--font`, the system sans stack, like Reddit's UI); sizes 12/14/16/20/28 px; weights 400/500/600/700 (700 only for continent names).
 Shape: 8 px radius on cards and the map; full radius on buttons and chips. Touch targets at least 44 px.

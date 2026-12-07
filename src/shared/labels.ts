@@ -1,10 +1,12 @@
 /** Label sizing for the atlas, pure so it can be tested. Sizes are in map units. */
 export type Box = { x0: number; y0: number; x1: number; y1: number };
 
-/** Labels smaller than this on screen are not drawn. */
-export const MIN_LABEL_PX = 8;
+/** Labels smaller than this on screen are not drawn: below it they can't be read. */
+export const MIN_LABEL_PX = 10;
 /** Country labels never grow past this on screen. */
-export const MAX_LABEL_PX = 15;
+export const MAX_LABEL_PX = 14;
+/** A country name may run this far past its country's width (overlaps are dropped later). */
+const OVERHANG = 1.6;
 /** Continent names stay this size on screen while they show. */
 export const CONTINENT_PX = 15;
 
@@ -12,8 +14,8 @@ export const CONTINENT_PX = 15;
 const GLYPH = 0.58;
 
 /**
- * Font size for a country label that fits inside its box, or null when it
- * would be too small to read at this zoom. `ppu` is screen pixels per map
+ * Font size for a country label sized to its box (it may overhang the
+ * country a little), or null when it would be too small to read at this zoom. `ppu` is screen pixels per map
  * unit at zoom 1; `k` is the camera zoom.
  */
 export const countryLabelSize = (
@@ -23,8 +25,8 @@ export const countryLabelSize = (
   k: number,
 ): number | null => {
   const fit = Math.min(
-    ((box.x1 - box.x0) * 0.95) / (text.length * GLYPH),
-    (box.y1 - box.y0) * 0.35,
+    ((box.x1 - box.x0) * OVERHANG) / (text.length * GLYPH),
+    (box.y1 - box.y0) * 0.5,
   );
   const scale = ppu * k;
   if (fit * scale < MIN_LABEL_PX) return null;
@@ -33,7 +35,7 @@ export const countryLabelSize = (
 
 /** Continent names fade out as you zoom into countries. */
 export const continentOpacity = (k: number): number =>
-  k <= 1.5 ? 1 : k >= 2.2 ? 0 : (2.2 - k) / 0.7;
+  k <= 1.2 ? 1 : k >= 1.8 ? 0 : (1.8 - k) / 0.6;
 
 /** Continent names never shrink below this on screen. */
 export const CONTINENT_MIN_PX = 10;

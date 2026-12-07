@@ -55,7 +55,7 @@ export const Splash = () => (
     <p className="muted small">{dayIdFor(new Date())} · 5 posts, 5 pins</p>
     <p className="small">{SPLASH_LINE}</p>
     <button onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>
-      Unfold today’s map
+      Play today’s map
     </button>
   </div>
 );

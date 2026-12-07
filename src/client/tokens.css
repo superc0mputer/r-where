@@ -1,19 +1,19 @@
 /* The only place colours are defined. See DESIGN.md. */
 :root {
-  --canvas: #f6f8f9; /* page background */
+  --canvas: #eef7ff; /* page background */
   --paper: #ffffff; /* surface: cards, clue, chips */
-  --sea: #cde4f4; /* open water */
-  --coast: #b2d3ec; /* shallow water around land */
-  --shore: #7d9fb8; /* coastline */
+  --sea: #bfe6ff; /* open water */
+  --coast: #9ed5fb; /* shallow water around land */
+  --shore: #4c9fdc; /* coastline */
   --land: #ffffff; /* base every country shade is mixed into; country borders */
-  --ink: #0f1a1c; /* text */
-  --muted: #576f76; /* secondary text, labels */
-  --border: #dbe4e8;
-  --primary: #115bca; /* interactive: buttons, your pin, your country */
+  --ink: #0b2545; /* text */
+  --muted: #4a6788; /* secondary text, labels */
+  --border: #cfe3f5;
+  --primary: #1360c4; /* interactive: buttons, your pin, your country */
   --on-primary: #ffffff; /* text on primary */
-  --accent: #ff4500; /* signature (Reddit orangered): the true country only */
-  --accent-wash: rgba(255, 69, 0, 0.28);
-  --crowd: rgba(17, 91, 202, 0.3);
+  --accent: #ff5a14; /* signature (the icon's pin orange): the true country only */
+  --accent-wash: rgba(255, 90, 20, 0.28);
+  --crowd: rgba(19, 96, 196, 0.3);
   --success: #2e7d32;
   --danger: #c62828;
   /* One colour family per continent. Shades are mixed from these and --land. */
@@ -37,39 +37,39 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --canvas: #0e1113;
-    --paper: #181c1f;
-    --sea: #0d2233;
-    --coast: #143047;
-    --shore: #3b5f7a;
-    --land: #1c2427;
-    --ink: #f2f4f5;
-    --muted: #8ba2ad;
-    --border: #2a3236;
-    --primary: #4f8ff7;
-    --on-primary: #0e1113;
-    --accent: #ff5a1f;
-    --accent-wash: rgba(255, 90, 31, 0.32);
-    --crowd: rgba(79, 143, 247, 0.35);
+    --canvas: #071a33;
+    --paper: #0e2546;
+    --sea: #0b3d80;
+    --coast: #12509c;
+    --shore: #4c9fdc;
+    --land: #24467a;
+    --ink: #f2f8ff;
+    --muted: #9dbbdc;
+    --border: #1f3f6b;
+    --primary: #2f9bf0;
+    --on-primary: #071a33;
+    --accent: #ff6a2a;
+    --accent-wash: rgba(255, 106, 42, 0.32);
+    --crowd: rgba(47, 155, 240, 0.35);
     --success: #7bc47f;
     --danger: #ff8a80;
   }
 }
 :root[data-theme='dark'] {
-  --canvas: #0e1113;
-  --paper: #181c1f;
-  --sea: #0d2233;
-  --coast: #143047;
-  --shore: #3b5f7a;
-  --land: #1c2427;
-  --ink: #f2f4f5;
-  --muted: #8ba2ad;
-  --border: #2a3236;
-  --primary: #4f8ff7;
-  --on-primary: #0e1113;
-  --accent: #ff5a1f;
-  --accent-wash: rgba(255, 90, 31, 0.32);
-  --crowd: rgba(79, 143, 247, 0.35);
+  --canvas: #071a33;
+  --paper: #0e2546;
+  --sea: #0b3d80;
+  --coast: #12509c;
+  --shore: #4c9fdc;
+  --land: #24467a;
+  --ink: #f2f8ff;
+  --muted: #9dbbdc;
+  --border: #1f3f6b;
+  --primary: #2f9bf0;
+  --on-primary: #071a33;
+  --accent: #ff6a2a;
+  --accent-wash: rgba(255, 106, 42, 0.32);
+  --crowd: rgba(47, 155, 240, 0.35);
   --success: #7bc47f;
   --danger: #ff8a80;
 }

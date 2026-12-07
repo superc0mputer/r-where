@@ -85,7 +85,7 @@ export const App = () => {
   }, []);
 
   if (view.kind === 'loading')
-    return <Loading label="Unfolding today’s map…" />;
+    return <Loading label="Loading today’s map…" />;
   if (view.kind === 'error')
     return (
       <ErrorState

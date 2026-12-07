@@ -1,4 +1,6 @@
 import type {
+  CommentRequest,
+  CommentResponse,
   DayResponse,
   ErrorResponse,
   GuessRequest,
@@ -38,4 +40,10 @@ export const api = {
     }),
   result: (dayId: string) =>
     call<ResultResponse>(`/api/result?dayId=${encodeURIComponent(dayId)}`),
+  comment: (body: CommentRequest) =>
+    call<CommentResponse>('/api/comment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
 };

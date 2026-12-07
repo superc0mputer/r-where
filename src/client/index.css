@@ -236,17 +236,59 @@ button:disabled {
 .error {
   color: var(--danger);
 }
-table.results {
-  width: 100%;
-  border-collapse: collapse;
+.strip {
+  list-style: none;
+  margin: 0;
+  padding: 4px 14px;
+}
+.strip li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 64px 48px;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
   font-size: 14px;
 }
-table.results td {
-  padding: 4px 0;
-  border-bottom: 1px solid var(--border);
+.strip li + li {
+  border-top: 1px solid var(--border);
 }
-table.results td:last-child {
+.strip-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strip-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.strip-bar span {
+  display: block;
+  height: 100%;
+  background: var(--muted);
+}
+.strip-score {
   text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.result-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.result-actions button {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Posted is a success, not an unavailable action: keep it at full strength. */
+.result-actions button.done:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.result p {
+  margin: 0;
 }
 .picked {
   color: var(--primary);

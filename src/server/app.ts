@@ -26,6 +26,9 @@ export type AppDeps = {
   onDayDone?: (user: string, streak: number) => Promise<void>;
 };
 
+/** Username the Devvit entry uses for logged-out players (src/server/index.ts). */
+export const ANONYMOUS = 'anonymous';
+
 const statusFor = {
   bad_request: 400,
   not_found: 404,
@@ -121,22 +124,32 @@ export const createApi = ({
     try {
       const body = await c.req
         .json<Partial<CommentRequest>>()
-        .catch(() => ({}) as Partial<CommentRequest>);
+        .catch((): Partial<CommentRequest> => ({}));
       if (!isDayId(body.dayId))
         throw new GameError('bad_request', 'Expected {dayId}.');
       if (!postComment)
         throw new GameError('not_found', 'Comments only work on Reddit.');
-      const g = await game();
       const user = await username(c);
-      const result = await g.result(body.dayId, user);
-      if (await g.hasCommented(body.dayId, user))
+      if (user === ANONYMOUS)
+        throw new GameError('not_found', 'Log in to Reddit to comment.');
+      const g = await game();
+      const text = shareText(await g.result(body.dayId, user));
+      if (!(await g.claimComment(body.dayId, user)))
         throw new GameError(
           'already_commented',
           'You already posted your result today.',
         );
-      const text = shareText(result);
-      const commentId = await postComment(text);
-      await g.markCommented(body.dayId, user, commentId);
+      let commentId: string;
+      try {
+        commentId = await postComment(text);
+      } catch (err) {
+        await g.releaseComment(body.dayId, user);
+        throw err;
+      }
+      // The comment is up: a failed id write keeps the claim, so no repost.
+      await g.markCommented(body.dayId, user, commentId).catch((err: unknown) => {
+        console.error('markCommented failed', err);
+      });
       return c.json<CommentResponse>({ type: 'comment', commentId, text });
     } catch (err) {
       return fail(c, err);

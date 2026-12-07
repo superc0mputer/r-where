@@ -7,7 +7,7 @@ import {
   reddit,
 } from '@devvit/web/server';
 import type { UiResponse, TriggerResponse } from '@devvit/web/shared';
-import { createApi } from './app';
+import { ANONYMOUS, createApi } from './app';
 import { createGame } from './game';
 import { devvitStore } from './store/redis';
 import { LIVE_TEST_LOG_PREFIX, liveReport, liveSource } from './clues/live';
@@ -62,7 +62,7 @@ app.route(
   '/api',
   createApi({
     game: gameFor,
-    username: async () => (await reddit.getCurrentUsername()) ?? 'anonymous',
+    username: async () => (await reddit.getCurrentUsername()) ?? ANONYMOUS,
     // ADR 0006: the result comment goes under the post being played, as the player.
     postComment: async (text) => {
       const postId = context.postId;
@@ -72,7 +72,7 @@ app.route(
     },
     onDayDone: async (user, streak) => {
       const subredditName = context.subredditName;
-      if (!subredditName || user === 'anonymous') return;
+      if (!subredditName || user === ANONYMOUS) return;
       await reddit.setUserFlair({
         subredditName,
         username: user,

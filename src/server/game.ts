@@ -67,6 +67,9 @@ const k = {
   commented: (d: string, u: string) => `commented:${d}:${u}`,
 };
 
+/** Value of a comment claim that was given back after a failed post. */
+const RELEASED = 'released';
+
 export type Game = ReturnType<typeof createGame>;
 
 /**
@@ -219,9 +222,23 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
       };
     },
 
-    /** Whether the player already posted their result for the day (ADR 0006). */
-    async hasCommented(dayId: string, user: string): Promise<boolean> {
-      return (await store.get(k.commented(dayId, user))) !== undefined;
+    /**
+     * Claims the day's one result comment for the player before posting, so
+     * two quick taps can't post twice (ADR 0006). False if already taken.
+     */
+    async claimComment(dayId: string, user: string): Promise<boolean> {
+      const key = k.commented(dayId, user);
+      const token = `pending:${Date.now()}:${Math.random()}`;
+      const stored = await store.setIfAbsent(key, token);
+      if (stored === token) return true;
+      if (stored !== RELEASED) return false;
+      await store.set(key, token);
+      return true;
+    },
+
+    /** Gives the claim back after a failed post, so the player can try again. */
+    async releaseComment(dayId: string, user: string): Promise<void> {
+      await store.set(k.commented(dayId, user), RELEASED);
     },
 
     async markCommented(

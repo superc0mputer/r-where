@@ -111,3 +111,67 @@ void test('share text: squares by score, singular streak, no commas in flair', (
   );
   assert.ok(!streakFlair(1234).includes(','));
 });
+
+const playDay = async (api: ReturnType<typeof createApi>) => {
+  const s = ATLAS.subs[0];
+  for (let round = 0; round < 5; round++)
+    await api.request('/guess', json({ dayId: DAY, round, x: s?.x, y: s?.y }));
+};
+
+void test('comment: a double tap posts only one comment', async () => {
+  const game = createGame(memoryStore(), sourcesFor('fake'));
+  const posted: string[] = [];
+  const api = createApi({
+    game: async () => game,
+    username: async () => 'alice',
+    postComment: async (text) => {
+      await new Promise((r) => setTimeout(r, 20));
+      posted.push(text);
+      return 't1_x';
+    },
+  });
+  await playDay(api);
+  const [a, b] = await Promise.all([
+    api.request('/comment', json({ dayId: DAY })),
+    api.request('/comment', json({ dayId: DAY })),
+  ]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+  assert.equal(posted.length, 1);
+});
+
+void test('comment: a failed post can be retried; logged-out players are refused', async () => {
+  const game = createGame(memoryStore(), sourcesFor('fake'));
+  let fail = true;
+  let user = 'bob';
+  const api = createApi({
+    game: async () => game,
+    username: async () => user,
+    postComment: async () => {
+      if (fail) throw new Error('reddit down');
+      return 't1_y';
+    },
+  });
+  await playDay(api);
+  assert.equal((await api.request('/comment', json({ dayId: DAY }))).status, 500);
+  fail = false;
+  assert.equal((await api.request('/comment', json({ dayId: DAY }))).status, 200);
+  user = 'anonymous';
+  await playDay(api);
+  assert.equal((await api.request('/comment', json({ dayId: DAY }))).status, 404);
+});
+
+void test('a failing flair hook never fails the last guess', async () => {
+  const game = createGame(memoryStore(), sourcesFor('fake'));
+  const api = createApi({
+    game: async () => game,
+    username: async () => 'carol',
+    onDayDone: async () => {
+      throw new Error('no flair permission');
+    },
+  });
+  const s = ATLAS.subs[0];
+  let last = 0;
+  for (let round = 0; round < 5; round++)
+    last = (await api.request('/guess', json({ dayId: DAY, round, x: s?.x, y: s?.y }))).status;
+  assert.equal(last, 200);
+});

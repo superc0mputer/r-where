@@ -11,6 +11,7 @@ import type {
 } from '../shared/api';
 import { countryAt } from '../shared/atlas';
 import { MAX_ROUND_SCORE } from '../shared/constants';
+import { bandFor } from '../shared/share';
 import { FIRST_PIN_HINT, showFirstPinHint } from '../shared/onboarding';
 import { api, ApiError } from './api';
 import { isFirstPlayer } from '../shared/crowd';
@@ -51,6 +52,26 @@ const PinnedIn = ({ pin }: { pin: Point }) => {
 };
 
 const fmt = (n: number) => n.toLocaleString('en-US');
+
+/** One hexagon per round: played rounds take their score's band, the current
+ * one pulses, the rest wait. */
+const RoundPips = ({
+  total,
+  round,
+  played,
+}: {
+  total: number;
+  round: number;
+  played: GuessResult[];
+}) => (
+  <ol className="pips" aria-label={`Round ${round + 1} of ${total}`}>
+    {Array.from({ length: total }, (_, i) => {
+      const done = played.find((g) => g.round === i);
+      const cls = done ? bandFor(done.score) : i === round ? 'now' : '';
+      return <li key={i} className={`pip ${cls}`} />;
+    })}
+  </ol>
+);
 const msg = (e: unknown) =>
   e instanceof ApiError || e instanceof Error
     ? e.message
@@ -112,7 +133,11 @@ export const App = () => {
       const res = await api.guess({ dayId: day.dayId, round, ...view.pin });
       setView({
         kind: 'reveal',
-        day,
+        // Keep the day's own results current, so the round pips colour in.
+        day: {
+          ...day,
+          me: { ...day.me, results: [...day.me.results, res.result] },
+        },
         round,
         result: res.result,
         crowd: res.crowd,
@@ -139,13 +164,26 @@ export const App = () => {
   return (
     <div className="screen">
       <div className="hud">
-        <span>
-          Round {round + 1} of {day.rounds.length}
-        </span>
-        <span>{day.dayId}</span>
+        <span className="wordmark">r/wheredaily</span>
+        <RoundPips
+          total={day.rounds.length}
+          round={round}
+          played={day.me.results}
+        />
       </div>
       <div className="card">
-        {clue.mode === 'fake' && <span className="chip">Sample clue</span>}
+        {/* Like a Reddit post with its community hidden. Fixed mask: it never
+            hints at the name's length. */}
+        <div className="post-head">
+          <span className="post-avatar" aria-hidden="true">
+            ?
+          </span>
+          <span className="post-sub" aria-label="Community hidden">
+            r/ ? ? ?
+          </span>
+          <span>{day.dayId}</span>
+          {clue.mode === 'fake' && <span className="chip">Sample clue</span>}
+        </div>
         <div className="clue-title">{clue.title}</div>
         {clue.body && <div className="clue-body">{clue.body}</div>}
       </div>
@@ -197,9 +235,16 @@ export const App = () => {
         </div>
       ) : (
         <div className="actions">
-          <div className="score">
-            {fmt(view.result.score)}{' '}
-            <span className="muted small">/ {fmt(MAX_ROUND_SCORE)}</span>
+          <div className="score round-score" role="status">
+            <span
+              key={round}
+              className={`pip ${bandFor(view.result.score)}`}
+              aria-hidden="true"
+            />
+            <span>
+              {fmt(view.result.score)}{' '}
+              <span className="of">/ {fmt(MAX_ROUND_SCORE)}</span>
+            </span>
           </div>
           <button onClick={() => void next()}>
             {view.done ? 'See result' : 'Next post'}

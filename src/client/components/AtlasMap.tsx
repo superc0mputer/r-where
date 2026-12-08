@@ -30,6 +30,7 @@ import {
   revealFrame,
 } from '../../shared/reveal';
 import type { RevealFrame } from '../../shared/reveal';
+import { Pin, PinGradients } from './Pin';
 
 type Props = {
   pin: Point | null;
@@ -478,6 +479,7 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
             style={{ stopColor: 'var(--crowd)', stopOpacity: 0 }}
           />
         </radialGradient>
+        <PinGradients />
       </defs>
       {LAND}
       {here && !reveal && (
@@ -504,38 +506,22 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
             x2={lineEnd.x}
             y2={lineEnd.y}
           />
-          {frame.truth > 0 && (
-            <g opacity={frame.truth}>
-              <circle
-                className="truth"
-                cx={reveal.truth.x}
-                cy={reveal.truth.y}
-                r={6 * u}
-              />
-              <text
-                className="truth-label"
-                x={reveal.truth.x}
-                y={reveal.truth.y - 12 * u}
-                fontSize={15 * u}
-                textAnchor="middle"
-              >
-                r/{reveal.truth.sub}
-              </text>
-            </g>
-          )}
         </>
       )}
-      {shown && (
-        <g className="pin">
-          <path
-            d={`M${shown.x} ${shown.y}l${-9 * u} ${-15 * u}a${10.5 * u} ${10.5 * u} 0 1 1 ${18 * u} 0z`}
-          />
-          <circle
-            className="pin-dot"
-            cx={shown.x}
-            cy={shown.y - 21 * u}
-            r={3.5 * u}
-          />
+      {shown && <Pin at={shown} u={u} tone="you" />}
+      {/* The answer lands as the icon's orange pin, on top of yours. */}
+      {reveal && frame.truth > 0 && (
+        <g opacity={frame.truth}>
+          <Pin at={reveal.truth} u={u} tone="truth" />
+          <text
+            className="truth-label"
+            x={reveal.truth.x}
+            y={reveal.truth.y - 38 * u}
+            fontSize={15 * u}
+            textAnchor="middle"
+          >
+            r/{reveal.truth.sub}
+          </text>
         </g>
       )}
     </svg>

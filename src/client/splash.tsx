@@ -5,10 +5,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { dayIdFor } from '../shared/day';
 import { SPLASH_LINE } from '../shared/onboarding';
+import { Pin, PinGradients } from './components/Pin';
 import { SPLASH_CONTINENTS, SPLASH_PIN, SPLASH_VIEWBOX } from './splash-map';
 
-/** Pin size in map units: about 30 px tall at the splash's usual width. */
-const PIN = 3;
+/** Pin size in map units: about 45 px tall at the splash's usual width. */
+const PIN = 4.5;
 
 /**
  * A small static atlas with one pin, drawn from pre-built outlines
@@ -24,6 +25,9 @@ const SplashMap = () => {
       preserveAspectRatio="xMidYMid meet"
       aria-hidden="true"
     >
+      <defs>
+        <PinGradients />
+      </defs>
       {SPLASH_CONTINENTS.map(({ id, d }) => (
         <path key={`c-${id}`} className="coast" d={d} />
       ))}
@@ -37,12 +41,7 @@ const SplashMap = () => {
           }}
         />
       ))}
-      <g className="splash-pin">
-        <path
-          d={`M${x} ${y}l${-9 * PIN} ${-15 * PIN}a${10.5 * PIN} ${10.5 * PIN} 0 1 1 ${18 * PIN} 0z`}
-        />
-        <circle cx={x} cy={y - 21 * PIN} r={3.5 * PIN} />
-      </g>
+      <Pin at={{ x, y }} u={PIN} tone="truth" />
     </svg>
   );
 };
@@ -52,8 +51,8 @@ export const Splash = () => (
   <div className="screen center splash">
     <SplashMap />
     <h1>r/wheredaily</h1>
-    <p className="muted small">{dayIdFor(new Date())} · 5 posts, 5 pins</p>
-    <p className="small">{SPLASH_LINE}</p>
+    <p className="on-sky small">{SPLASH_LINE}</p>
+    <p className="on-sky tiny">{dayIdFor(new Date())} · 5 posts, 5 pins</p>
     <button onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>
       Play today’s map
     </button>

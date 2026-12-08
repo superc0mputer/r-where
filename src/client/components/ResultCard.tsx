@@ -11,7 +11,9 @@ import {
   subUrl,
 } from '../../shared/result';
 import type { CommentState } from '../../shared/result';
+import { bandFor } from '../../shared/share';
 import { api, ApiError } from '../api';
+import { Pin, PinGradients } from './Pin';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -65,23 +67,34 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
 
   return (
     <div className="screen result">
+      <svg className="result-pin" viewBox="-12 -34 24 36" aria-hidden="true">
+        <defs>
+          <PinGradients />
+        </defs>
+        <Pin at={{ x: 0, y: 0 }} u={1} tone="truth" />
+      </svg>
       <h1>Today’s map is done</h1>
-      <div className="card">
+      <div className="card score-card">
         <div className="score">
-          {fmt(r.total)}{' '}
-          <span className="muted small">/ {fmt(r.maxTotal)}</span>
+          {fmt(r.total)} <span className="of">/ {fmt(r.maxTotal)}</span>
         </div>
-        <div className="small muted">
-          Rank {r.rank} of {r.players} · {streakLine(r.streak)}
+        <div className="meta">
+          <span className="badge">
+            Rank {r.rank} of {r.players}
+          </span>
+          <span className="badge streak">{streakLine(r.streak)}</span>
         </div>
       </div>
       <ol className="card strip" aria-label="Your rounds">
         {rounds.map((g) => (
           <li key={g.round}>
-            <span className="strip-n muted">{g.round + 1}</span>
+            <span className={`pip ${bandFor(g.score)}`}>{g.round + 1}</span>
             <span className="strip-sub">r/{g.truth.sub}</span>
             <span className="strip-bar" aria-hidden="true">
-              <span style={{ width: `${roundShare(g.score) * 100}%` }} />
+              <span
+                className={bandFor(g.score)}
+                style={{ width: `${roundShare(g.score) * 100}%` }}
+              />
             </span>
             <span className="strip-score">{fmt(g.score)}</span>
           </li>

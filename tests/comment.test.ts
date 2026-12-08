@@ -6,7 +6,12 @@ import { memoryStore } from '../src/server/store/memory';
 import { sourcesFor } from '../src/server/sources';
 import type { CommentResponse, ErrorResponse, ResultResponse } from '../src/shared/api';
 import { exampleComment } from '../src/shared/examples';
-import { shareText, squareFor, streakFlair } from '../src/shared/share';
+import {
+  bandFor,
+  shareText,
+  squareFor,
+  streakFlair,
+} from '../src/shared/share';
 import { ATLAS } from '../src/shared/atlas';
 
 const DAY = '2026-12-02';
@@ -116,6 +121,11 @@ void test('share text: squares by score, singular streak, no commas in flair', (
   assert.equal(squareFor(5000), '🟩');
   assert.equal(squareFor(2500), '🟨');
   assert.equal(squareFor(100), '🟥');
+  // The game's hexagons use the same bands as the comment's squares.
+  assert.equal(bandFor(4000), 'high');
+  assert.equal(bandFor(3999), 'mid');
+  assert.equal(bandFor(2000), 'mid');
+  assert.equal(bandFor(1999), 'low');
   const r: ResultResponse = {
     type: 'result',
     dayId: DAY,

@@ -14,7 +14,7 @@ import { MAX_ROUND_SCORE } from '../shared/constants';
 import { bandFor } from '../shared/share';
 import { FIRST_PIN_HINT, showFirstPinHint } from '../shared/onboarding';
 import { api, ApiError } from './api';
-import { isFirstPlayer } from '../shared/crowd';
+import { crowdLine, isFirstPlayer } from '../shared/crowd';
 import { AtlasMap } from './components/AtlasMap';
 import { ResultCard } from './components/ResultCard';
 import { EmptyCrowd, ErrorState, Loading } from './components/States';
@@ -200,7 +200,7 @@ export const App = () => {
             {isFirstPlayer(view.crowd.n) ? (
               <EmptyCrowd />
             ) : (
-              `${view.crowd.n} players pinned this one`
+              crowdLine(view.crowd.n)
             )}
           </div>
         )}

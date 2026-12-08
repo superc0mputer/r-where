@@ -60,8 +60,14 @@ void test('previousDayId crosses month boundaries', () => {
 });
 
 void test('first player: the crowd count includes your own pin', async () => {
-  const { isFirstPlayer } = await import('../src/shared/crowd');
+  const { crowdLine, isFirstPlayer, FIRST_PLAYER_LINE } = await import(
+    '../src/shared/crowd'
+  );
   assert.equal(isFirstPlayer(1), true);
+  // The pill counts the others, not you, and says what the glow is.
+  assert.equal(crowdLine(1), FIRST_PLAYER_LINE);
+  assert.equal(crowdLine(2), 'Blue glow: where 1 other player pinned');
+  assert.equal(crowdLine(5), 'Blue glow: where 4 other players pinned');
   assert.equal(isFirstPlayer(0), true);
   assert.equal(isFirstPlayer(2), false);
 });

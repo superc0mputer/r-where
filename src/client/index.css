@@ -552,13 +552,42 @@ button:disabled {
   margin: 0;
   padding: 4px 14px;
 }
-.strip li {
+/* Each row is a quiet button: tap it to open the community. */
+.strip-row {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 56px 48px;
+  grid-template-columns: 24px minmax(0, 1fr) 48px 44px 10px;
   gap: 8px;
   align-items: center;
-  min-height: 38px;
-  font-size: 14px;
+  min-height: 44px;
+  font: 400 14px var(--font);
+  color: var(--ink);
+  cursor: pointer;
+}
+button.strip-row:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: var(--canvas);
+}
+.strip-row:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.strip-go {
+  width: 8px;
+  height: 12px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.strip-hint {
+  margin: -4px 0 0;
+  font-size: 13px;
 }
 .strip li + li {
   border-top: 1px solid var(--border);
@@ -625,6 +654,7 @@ button:disabled {
   text-align: center;
 }
 .result p.muted,
+.result p.strip-hint,
 .sky-pill {
   align-self: center;
   color: var(--white);

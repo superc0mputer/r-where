@@ -3,7 +3,6 @@ import { navigateTo, showToast } from '@devvit/web/client';
 import type { ResultResponse } from '../../shared/api';
 import {
   COMMENT_FAILED,
-  bestRound,
   commentRefused,
   inOrder,
   roundShare,
@@ -44,7 +43,6 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
     r.commented ? { kind: 'posted', again: true } : { kind: 'idle' },
   );
   const rounds = inOrder(r.results);
-  const best = bestRound(r.results);
 
   const post = async () => {
     setComment({ kind: 'posting' });
@@ -88,18 +86,29 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
       <ol className="card strip" aria-label="Your rounds">
         {rounds.map((g) => (
           <li key={g.round}>
-            <span className={`pip ${bandFor(g.score)}`}>{g.round + 1}</span>
-            <span className="strip-sub">r/{g.truth.sub}</span>
-            <span className="strip-bar" aria-hidden="true">
-              <span
-                className={bandFor(g.score)}
-                style={{ width: `${roundShare(g.score) * 100}%` }}
-              />
-            </span>
-            <span className="strip-score">{fmt(g.score)}</span>
+            {/* Every row opens its community, so any sub you met can be joined. */}
+            <button
+              className="strip-row"
+              aria-label={`Round ${g.round + 1}: r/${g.truth.sub}, ${fmt(g.score)} points. Open r/${g.truth.sub}`}
+              onClick={() => navigateTo(subUrl(g.truth.sub))}
+            >
+              <span className={`pip ${bandFor(g.score)}`}>{g.round + 1}</span>
+              <span className="strip-sub">r/{g.truth.sub}</span>
+              <span className="strip-bar" aria-hidden="true">
+                <span
+                  className={bandFor(g.score)}
+                  style={{ width: `${roundShare(g.score) * 100}%` }}
+                />
+              </span>
+              <span className="strip-score">{fmt(g.score)}</span>
+              <svg className="strip-go" viewBox="0 0 8 12" aria-hidden="true">
+                <path d="M2 2l4 4-4 4" />
+              </svg>
+            </button>
           </li>
         ))}
       </ol>
+      <p className="strip-hint">Tap a community to visit and join it.</p>
       <div className="result-actions">
         <button
           className={comment.kind === 'posted' ? 'done' : undefined}
@@ -108,14 +117,6 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
         >
           {buttonLabel(comment)}
         </button>
-        {best && (
-          <button
-            className="ghost"
-            onClick={() => navigateTo(subUrl(best.truth.sub))}
-          >
-            Join r/{best.truth.sub}
-          </button>
-        )}
       </div>
       <p
         className={`small ${comment.kind === 'failed' ? 'error' : 'muted'}`}

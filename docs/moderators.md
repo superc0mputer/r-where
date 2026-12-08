@@ -5,7 +5,7 @@ For moderators of a subreddit that runs the app (today: [r/wheredaily](https://w
 ## What happens on its own
 
 - **When the app is installed,** it creates today's post right away. That first day uses sample clues, because new installs start in fake mode.
-- **Every day at 00:00 UTC,** it builds a new day and creates a new post titled `r/wheredaily · <date> · 5 posts, 5 pins`.
+- **Every day at 00:00 UTC,** it builds a new day and creates a new post. Its title teases the day's first clue, for example `Where was this posted? “My sourdough finally rose”` (sample-clue days get a plain dated title instead).
 - **Every post opens today's map,** so older posts still work. They just show the current day.
 
 You don't need to do anything day to day.

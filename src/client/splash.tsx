@@ -52,7 +52,7 @@ export const Splash = () => (
     <SplashMap />
     <h1>r/wheredaily</h1>
     <p className="on-sky small">{SPLASH_LINE}</p>
-    <p className="on-sky tiny">{dayIdFor(new Date())} · 5 posts, 5 pins</p>
+    <p className="on-sky tiny">New map every day · {dayIdFor(new Date())}</p>
     <button onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>
       Play today’s map
     </button>

@@ -1,11 +1,6 @@
 import { memo } from 'react';
 import { MAP_H, MAP_W } from '../../shared/constants';
-import {
-  continentLabel,
-  labelHalfWidth,
-  shrinkApart,
-} from '../../shared/labels';
-import type { Box } from '../../shared/labels';
+import { placeContinentNames } from '../../shared/labels';
 import { CONTINENTS, COUNTRIES } from '../map-data';
 
 /**
@@ -13,9 +8,6 @@ import { CONTINENTS, COUNTRIES } from '../map-data';
  * names. The game map (AtlasMap) and the feed splash both draw from here, so
  * they always look the same.
  */
-
-/** Continent names shrink to fit beside each other, but never below this on screen. */
-const CONTINENT_MIN_PX = 10;
 
 // One tile of a flat-top honeycomb, HEX map units per side.
 const HEX = 14;
@@ -67,38 +59,18 @@ type NamesProps = {
   /** Screen pixels per map unit at k = 1. */
   ppu: number;
   opacity?: number;
-  /** Leave out a name whose box (map units) this rejects. */
-  keep?: (box: Box) => boolean;
 };
 
 /**
  * Every continent's name, each inside its own land, shrunk apart so none
  * overlap but never below 10 px on screen.
  */
-export const ContinentNames = ({
-  k,
-  ppu,
-  opacity = 1,
-  keep = () => true,
-}: NamesProps) => {
-  const u = 1 / (k * ppu); // one screen pixel in map units at this zoom
-  const labels = shrinkApart(
-    CONTINENTS.map(({ r, box }) => {
-      const { size, lines } = continentLabel(r.name, box, ppu, k, r.x);
-      const half = labelHalfWidth(lines, size) + 4 * u;
-      const x = Math.min(MAP_W - half, Math.max(half, r.x));
-      return { r, size, lines, x, y: r.y };
-    }),
-    CONTINENT_MIN_PX * u,
-  );
+export const ContinentNames = ({ k, ppu, opacity = 1 }: NamesProps) => {
+  const labels = placeContinentNames(CONTINENTS, ppu, k, MAP_W);
   return (
     <>
       {labels.map(({ r, size, lines, x }) => {
         const y0 = r.y - ((lines.length - 1) * size * 1.1) / 2;
-        const half = labelHalfWidth(lines, size);
-        const h = (lines.length * size * 1.1) / 2;
-        if (!keep({ x0: x - half, y0: r.y - h, x1: x + half, y1: r.y + h }))
-          return null;
         return (
           <text
             key={r.id}

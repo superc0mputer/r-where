@@ -15,7 +15,13 @@ import { countdown, dayIdFor, msToNextDay } from '../shared/day';
 import { dayNumber } from '../shared/post-title';
 import { api } from './api';
 import { SPLASH_LINES } from '../shared/onboarding';
-import { splashScene } from '../shared/splash';
+import {
+  markBoxes,
+  NAMES_MIN_PPU,
+  PIN_PX,
+  PIN_UNITS,
+  splashScene,
+} from '../shared/splash';
 import { ContinentNames, SeaPattern } from './components/MapArt';
 import { Pin, PinGradients } from './components/Pin';
 import { CONTINENTS, COUNTRIES, PATH_OF } from './map-data';
@@ -35,13 +41,8 @@ const HIT = PATH_OF.get(PIN_AT.sub);
 const SCORE = `+${MAX_ROUND_SCORE.toLocaleString('en-US')}`;
 
 // Sizes on screen, the same on every device (the map itself zooms to fill
-// whatever frame the feed gives it).
-/** The pin, tip to top, in screen pixels. */
-const PIN_PX = 44;
-/** The pin's height in its own units (Pin.tsx: tip to the top of the head). */
-const PIN_UNITS = 31.5;
-/** The score badge's height in screen pixels. */
-const BADGE_PX = 26;
+// whatever frame the feed gives it); the pin and badge sizes are in
+// shared/splash.ts, where the tests check they cover no name.
 /** How far the pin lifts between two spots, in screen pixels. */
 const LIFT_PX = 28;
 /** The ripple's radius when it starts to grow, in screen pixels. */
@@ -50,13 +51,6 @@ const RIPPLE_PX = 26;
 /** Screen pixels per map unit for a frame: the map fills it ("slice"). */
 const scaleFor = (w: number, h: number): number =>
   Math.max(w / VIEW.w, h / VIEW.h) || 0.4;
-
-/**
- * Every continent name shows, even one the frame's edge cuts, so the map
- * never shows some names and not others; below this scale none would be
- * readable, so none show.
- */
-const NAMES_MIN_PPU = 0.3;
 
 /**
  * The game's own map (MapArt: same outlines, colours, sea and continent
@@ -89,10 +83,9 @@ const SplashMap = () => {
   const u = 1 / ppu; // one screen pixel in map units
   const pinU = (PIN_PX / PIN_UNITS) * u;
   const { x, y } = PIN_AT;
-  const ballY = y - 21 * pinU; // the middle of the pin's head
-  const badgeH = BADGE_PX * u;
-  const badgeW = badgeH * 3.3;
-  const badgeX = x + 8 * pinU;
+  // Beside the pin's head, where the tests check it covers no name.
+  const [, badge = { x0: x, y0: y, x1: x, y1: y }] = markBoxes(PIN_AT, ppu);
+  const badgeH = badge.y1 - badge.y0;
   const lift = LIFT_PX * u;
 
   // The hunt keyframes in index.css read the path from these properties:
@@ -158,17 +151,16 @@ const SplashMap = () => {
         <Pin at={{ x, y }} u={pinU} tone="truth" />
       </g>
       <g className="splash-score">
-        {/* Beside the pin's head, not above it, so a short feed frame keeps it. */}
         <rect
-          x={badgeX}
-          y={ballY - badgeH / 2}
-          width={badgeW}
+          x={badge.x0}
+          y={badge.y0}
+          width={badge.x1 - badge.x0}
           height={badgeH}
           rx={badgeH / 2}
         />
         <text
-          x={badgeX + badgeW / 2}
-          y={ballY}
+          x={(badge.x0 + badge.x1) / 2}
+          y={(badge.y0 + badge.y1) / 2}
           fontSize={badgeH * 0.62}
           textAnchor="middle"
           dominantBaseline="central"

@@ -119,7 +119,12 @@ export const placeLabels = (boxes: LabelBox[], pad = 0): Set<string> => {
 export const labelWidth = (text: string, size: number): number =>
   text.length * GLYPH * size;
 
-export type SizedLabel = { x: number; y: number; size: number; lines: string[] };
+export type SizedLabel = {
+  x: number;
+  y: number;
+  size: number;
+  lines: string[];
+};
 
 /** Two-line continent names can still touch where lands interlock. */
 const overlaps = (a: SizedLabel, b: SizedLabel): boolean =>
@@ -152,4 +157,37 @@ export const shrinkApart = <T extends SizedLabel>(
     if (!moved) break;
   }
   return out;
+};
+
+export type PlacedName<R> = SizedLabel & { r: R; box: Box };
+
+/**
+ * Every continent's name, each inside its own land (map width `mapW`),
+ * shrunk apart so none overlap but never below CONTINENT_MIN_PX on screen.
+ * `box` is where each name sits, in map units. The game map and the feed
+ * splash both place names with this.
+ */
+export const placeContinentNames = <
+  R extends { name: string; x: number; y: number },
+>(
+  continents: { r: R; box: Box }[],
+  ppu: number,
+  k: number,
+  mapW: number,
+): PlacedName<R>[] => {
+  const u = 1 / (k * ppu); // one screen pixel in map units at this zoom
+  const sized = continents.map(({ r, box }) => {
+    const { size, lines } = continentLabel(r.name, box, ppu, k, r.x);
+    const half = labelHalfWidth(lines, size) + 4 * u;
+    const x = Math.min(mapW - half, Math.max(half, r.x));
+    return { r, size, lines, x, y: r.y };
+  });
+  return shrinkApart(sized, CONTINENT_MIN_PX * u).map((l) => {
+    const half = labelHalfWidth(l.lines, l.size);
+    const h = (l.lines.length * l.size * 1.1) / 2;
+    return {
+      ...l,
+      box: { x0: l.x - half, y0: l.y - h, x1: l.x + half, y1: l.y + h },
+    };
+  });
 };

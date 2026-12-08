@@ -7,6 +7,7 @@ import type {
   GuessResult,
   Point,
   ResultResponse,
+  SplashResponse,
 } from '../shared/api';
 import { ATLAS, findSub } from '../shared/atlas';
 import type { Clue } from '../shared/clue';
@@ -23,6 +24,7 @@ import { pickPlaylist } from '../shared/playlist';
 import { distance, scorePin, subUnder } from '../shared/scoring';
 import type { ClueSource, Store } from './ports';
 import { redditPermalink } from '../shared/post-link';
+import { dayNumber } from '../shared/post-title';
 
 export type StoredDay = {
   dayId: string;
@@ -191,6 +193,32 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
 
   return {
     ensureDay,
+
+    /**
+     * The feed splash's numbers (ADR 0010). Reads only: never builds the day,
+     * so a feed impression costs no Reddit calls, and sends no clue data.
+     */
+    async splash(dayId: string, user: string): Promise<SplashResponse> {
+      const [players, s, results] = await Promise.all([
+        store.zCard(k.board(dayId)),
+        store.hGetAll(k.streak(user)),
+        getResults(dayId, user),
+      ]);
+      const current = s.last === dayId || s.last === previousDayId(dayId);
+      return {
+        type: 'splash',
+        dayId,
+        dayNumber: dayNumber(dayId),
+        players,
+        me: {
+          streak: current && s.count ? Number(s.count) : 0,
+          total:
+            results.length >= ROUNDS_PER_DAY
+              ? results.reduce((sum, r) => sum + r.score, 0)
+              : null,
+        },
+      };
+    },
 
     async day(dayId: string, user: string): Promise<DayResponse> {
       const d = await ensureDay(dayId);

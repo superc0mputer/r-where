@@ -44,6 +44,22 @@ export type DayResponse = {
   me: { username: string; streak: number; results: GuessResult[] };
 };
 
+/** GET /api/splash: what the feed splash shows (ADR 0010). No clue data. */
+export type SplashResponse = {
+  type: 'splash';
+  dayId: string; // YYYY-MM-DD (UTC)
+  /** Where Daily #N: 2026-12-08 is #1. */
+  dayNumber: number;
+  /** Players who finished today's map. */
+  players: number;
+  me: {
+    /** Days in a row, counting today or yesterday; 0 once a day is missed. */
+    streak: number;
+    /** Today's total once the player finished all rounds, else null. */
+    total: number | null;
+  };
+};
+
 /** POST /api/guess */
 export type GuessRequest = { dayId: string; round: number } & Point;
 

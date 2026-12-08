@@ -6,6 +6,7 @@ import type {
   GuessRequest,
   GuessResponse,
   ResultResponse,
+  SplashResponse,
 } from '../shared/api';
 
 export class ApiError extends Error {
@@ -32,6 +33,7 @@ const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
 
 export const api = {
   day: () => call<DayResponse>('/api/day'),
+  splash: () => call<SplashResponse>('/api/splash'),
   guess: (body: GuessRequest) =>
     call<GuessResponse>('/api/guess', {
       method: 'POST',

@@ -18,6 +18,7 @@ const centre = (c: { x: number; y: number; k: number }) => ({
 void test('home view: wide frames see the whole map', () => {
   assert.deepEqual(homeView(16 / 9, land), WHOLE_MAP);
   assert.deepEqual(homeView(MAP_W / MAP_H, land), WHOLE_MAP);
+  assert.deepEqual(homeView(1, land), WHOLE_MAP); // a square pane or tablet
   assert.deepEqual(homeView(0, land), WHOLE_MAP);
 });
 

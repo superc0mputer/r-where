@@ -3,10 +3,18 @@ import './index.css';
 import { requestExpandedMode } from '@devvit/web/client';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { dayIdFor } from '../shared/day';
 import { SPLASH_LINE } from '../shared/onboarding';
 import { Pin, PinGradients } from './components/Pin';
 import { SPLASH_CONTINENTS, SPLASH_PIN, SPLASH_VIEWBOX } from './splash-map';
+
+/** Today's UTC date, the day the map belongs to: "Tuesday 8 December". */
+const todayLabel = (now: Date): string =>
+  now.toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
 
 /** Pin size in map units: about 45 px tall at the splash's usual width. */
 const PIN = 4.5;
@@ -50,9 +58,9 @@ const SplashMap = () => {
 export const Splash = () => (
   <div className="screen center splash">
     <SplashMap />
-    <h1>r/wheredaily</h1>
+    <h1>Where Daily</h1>
     <p className="on-sky small">{SPLASH_LINE}</p>
-    <p className="on-sky tiny">New map every day · {dayIdFor(new Date())}</p>
+    <p className="on-sky tiny">{todayLabel(new Date())}</p>
     <button onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>
       Play today’s map
     </button>

@@ -1,5 +1,5 @@
 # DESIGN.md (binding for src/client)
-Reference look: the app icon and the Devpost thumbnail, not a generic map app. A glossy sky (the icon's radial blue with soft sunburst rays and a few sparkles), white rounded headlines with a navy drop shadow, chunky glossy buttons, white-framed cards and glossy pins, around a world atlas in the icon's hexagon colours (issues #26, #52; ADR 0005; colours taken from `scripts/make-icon.py`). Tokens are in `src/client/tokens.css`; no colour outside them, except white, black and navy alphas for gloss highlights and shadows.
+Reference look: the app icon and the Devpost thumbnail, not a generic map app. A glossy sky (the icon's radial blue with soft sunburst rays), white rounded headlines with a navy drop shadow, chunky glossy buttons, white-framed cards and glossy pins, around a world atlas in the icon's hexagon colours (issues #26, #52; ADR 0005; colours taken from `scripts/make-icon.py`). Tokens are in `src/client/tokens.css`; no colour outside them, except white, black and navy alphas for gloss highlights and shadows.
 
 | Token | Light | Meaning (one per colour) |
 |---|---|---|
@@ -20,10 +20,10 @@ Reference look: the app icon and the Devpost thumbnail, not a generic map app. A
 | `--button-1..3` / `--gloss-edge` | #f2601f → #d93c00 → #b83000 / #9a2600 | the main button: darker than the pin so white text stays at 3:1 or more |
 | `--pin-1..3` | #6cb8ff → #1360c4 → #0b3d80 | your pin |
 | `--ghost-1..2` / `--ghost-edge` / `--ghost-text` | white → #e3f2ff / #8fbde8 / #1360c4 | the second button on the result card |
-| `--band-high` / `--band-mid` / `--band-low` | #2fb344 / #f5b700 / #f0483e | a round's score (≥80%, ≥40%, less), same bands as the comment's squares; numbers on them in `--on-band` (#0b2545) |
+| `--band-high` / `--band-mid` / `--band-low` | #2fb344 / #f5b700 / #f46a61 | a round's score (≥80%, ≥40%, less), same bands as the comment's squares; numbers on them in `--on-band` (#0b2545) |
 | `--done` | #1e7f37 | the Posted button |
 
-Map: every sub is a country and every region a continent. On a tall phone the map opens zoomed in (up to 2x) so the land fills the frame's height, centred on the land; swipe sideways to explore, pinch out for the whole map. No wrap-around: scoring measures straight across the map. Continent names show at the whole-map view and fade out between 1.2x and 1.8x zoom. A country name (r/…) shows once it reads at 10 px or more; it may run past its country's width (up to 1.6x). Labels never overlap: continents go first, then countries, biggest first. Marks (pin, truth, crowd) keep a fixed size on screen. Dragging the map never selects its names.
+Map: every sub is a country and every region a continent. On a portrait phone (frame narrower than 0.9:1) the map opens zoomed in (up to 2x) so the land fills the frame's height, centred on the land; swipe sideways to explore, pinch out for the whole map. No wrap-around: scoring measures straight across the map. Continent names show at the whole-map view and fade out between 1.2x and 1.8x zoom. A country name (r/…) shows once it reads at 10 px or more; it may run past its country's width (up to 1.6x). Labels never overlap: continents go first, then countries, biggest first. Marks (pin, truth, crowd) keep a fixed size on screen. Dragging the map never selects its names.
 
 Dark mode: same tokens on the icon's deep navy (#0b3d80 sea, a night sky from #2a7fd8 to #071a33), redefined under `prefers-color-scheme: dark` and `[data-theme='dark']`. Buttons and pins keep their light colours.
 

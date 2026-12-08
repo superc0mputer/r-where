@@ -71,6 +71,17 @@ const LAND_BOX = landBox();
 const HEX = 14;
 const HEX_H = (HEX * Math.sqrt(3)) / 2;
 const HEX_TILE = `M0 ${HEX_H}L${HEX / 2} 0H${1.5 * HEX}L${2 * HEX} ${HEX_H}L${1.5 * HEX} ${2 * HEX_H}H${HEX / 2}ZM${2 * HEX} ${HEX_H}H${3 * HEX}`;
+// The sea grid never changes: one element, reaching far past the map so a
+// very tall frame never shows its edge.
+const SEA = (
+  <rect
+    className="sea"
+    x={-2 * MAP_W}
+    y={-3 * MAP_H}
+    width={5 * MAP_W}
+    height={7 * MAP_H}
+  />
+);
 // The land never changes either: one element, so React skips it on every pan frame.
 const LAND = (
   <>
@@ -298,7 +309,7 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
       // land instead of a thin strip of map between two seas.
       if (homed.current) return;
       homed.current = true;
-      if (mountedRevealed.current || steered.current) return;
+      if (mountedRevealed.current || steered.current || flying.current) return;
       const home = homeView(width / height, LAND_BOX);
       camRef.current = home;
       setCamState(home);
@@ -505,13 +516,7 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
           <path className="sea-hex" d={HEX_TILE} />
         </pattern>
       </defs>
-      <rect
-        className="sea"
-        x={-MAP_W}
-        y={-MAP_H}
-        width={3 * MAP_W}
-        height={3 * MAP_H}
-      />
+      {SEA}
       {LAND}
       {here && !reveal && (
         <path className="country-picked" d={PATH_OF.get(here.sub) ?? ''} />

@@ -41,6 +41,9 @@ export const settleView = (c: Camera): Camera | null => {
   return off > 1e-6 ? WHOLE_MAP : null;
 };
 
+/** Frames narrower than this (width/height) are portrait phones. */
+export const PORTRAIT = 0.9;
+
 /** The most the opening view zooms in on a tall phone. */
 export const HOME_MAX_ZOOM = 2;
 
@@ -49,13 +52,14 @@ export const HOME_MAX_ZOOM = 2;
  * whole map would sit in a thin band with sea above and below, so it opens
  * zoomed in until the land fills the frame's height, centred on the land;
  * the player swipes sideways to explore and pinches out for the whole map.
- * Wide frames, and frames where that would barely zoom, get the whole map.
+ * Square and wide frames (tablets, desktop), and frames where that would
+ * barely zoom, get the whole map.
  */
 export const homeView = (
   aspect: number,
   land: { x0: number; y0: number; x1: number; y1: number },
 ): Camera => {
-  if (!(aspect > 0) || aspect >= MAP_W / MAP_H) return WHOLE_MAP;
+  if (!(aspect > 0) || aspect >= PORTRAIT) return WHOLE_MAP;
   const landH = (land.y1 - land.y0) * 1.08; // a little sea above and below
   const k = clampNum(MAP_W / (aspect * landH), MIN_ZOOM, HOME_MAX_ZOOM);
   if (k < SETTLE_ZOOM) return WHOLE_MAP;

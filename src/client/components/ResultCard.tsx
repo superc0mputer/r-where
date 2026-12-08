@@ -29,11 +29,22 @@ const buttonLabel = (c: CommentState): string =>
 
 /** A live countdown to the next map (00:00 UTC). */
 const NextMap = () => {
-  const [left, setLeft] = useState(() => msToNextDay(new Date()));
+  // Fixed once: after midnight the card says a new map is ready instead of wrapping to 24:00:00.
+  const [deadline] = useState(() => Date.now() + msToNextDay(new Date()));
+  const [now, setNow] = useState(() => Date.now());
+  const left = deadline - now;
   useEffect(() => {
-    const t = setInterval(() => setLeft(msToNextDay(new Date())), 1000);
+    if (left <= 0) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [left <= 0]);
+  if (left <= 0) {
+    return (
+      <p className="small muted next-map" role="status">
+        A new map is ready. Reopen the post to play.
+      </p>
+    );
+  }
   return (
     <p className="small muted next-map" role="timer" aria-live="off">
       Next map in <strong>{countdown(left)}</strong>

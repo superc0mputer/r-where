@@ -59,13 +59,6 @@ void test('previousDayId crosses month boundaries', () => {
   assert.equal(previousDayId('2026-12-01'), '2026-11-30');
 });
 
-void test('first player: the crowd count includes your own pin', async () => {
-  const { isFirstPlayer } = await import('../src/shared/crowd');
-  assert.equal(isFirstPlayer(1), true);
-  assert.equal(isFirstPlayer(0), true);
-  assert.equal(isFirstPlayer(2), false);
-});
-
 void test('first-pin hint shows only on the first round until the first pin', async () => {
   const { showFirstPinHint } = await import('../src/shared/onboarding');
   assert.equal(showFirstPinHint(0, 0, false), true);

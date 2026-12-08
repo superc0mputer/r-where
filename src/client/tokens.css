@@ -15,7 +15,7 @@
   --accent: #ff5a14; /* signature (the icon's pin orange): the true country only */
   --accent-wash: rgba(255, 90, 20, 0.28);
   --accent-text: #c2410c; /* the answer's name: darker orange, 5.2:1 on paper (AA) */
-  --crowd: rgba(19, 96, 196, 0.3);
+  --backdrop: rgba(11, 61, 128, 0.55);
   --success: #2e7d32;
   --danger: #c62828;
   /* The glossy sky look of the icon and thumbnail (issue #52). */
@@ -89,7 +89,7 @@
     --accent: #ff6a2a;
     --accent-wash: rgba(255, 106, 42, 0.32);
     --accent-text: #ff6a2a;
-    --crowd: rgba(47, 155, 240, 0.35);
+    --backdrop: rgba(3, 12, 28, 0.7);
     --success: #7bc47f;
     --danger: #ff8a80;
     --sky-1: #2a7fd8;
@@ -117,7 +117,7 @@
   --accent: #ff6a2a;
   --accent-wash: rgba(255, 106, 42, 0.32);
   --accent-text: #ff6a2a;
-  --crowd: rgba(47, 155, 240, 0.35);
+  --backdrop: rgba(3, 12, 28, 0.7);
   --success: #7bc47f;
   --danger: #ff8a80;
   --sky-1: #2a7fd8;

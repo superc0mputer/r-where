@@ -67,6 +67,8 @@ const COUNTRIES_BY_SIZE = [...COUNTRIES].sort(
   (a, b) => b.s.members - a.s.members,
 );
 const LAND_BOX = landBox();
+/** Continent names shrink to fit beside each other, but never below this on screen. */
+const CONTINENT_MIN_PX = 10;
 // One tile of a flat-top honeycomb, HEX map units per side.
 const HEX = 14;
 const HEX_H = (HEX * Math.sqrt(3)) / 2;
@@ -114,7 +116,7 @@ const labelLayer = (k: number, ppu: number, truthSub: string | undefined) => {
           const x = Math.min(MAP_W - half, Math.max(half, r.x));
           return { r, size, lines, x, y: r.y };
         }),
-        8 * u,
+        CONTINENT_MIN_PX * u,
       )
     : [];
   const countryLabels = COUNTRIES_BY_SIZE.flatMap(({ s, box }) => {

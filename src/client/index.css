@@ -453,10 +453,12 @@ button.help:active:not(:disabled) {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(11, 61, 128, 0.55);
+  background: var(--backdrop);
 }
 .rules {
   width: min(100%, 360px);
+  max-height: 100%;
+  overflow: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;

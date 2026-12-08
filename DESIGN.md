@@ -6,7 +6,7 @@ Reference look: the app icon and the Devpost thumbnail, not a generic map app. A
 | `--primary` / `--on-primary` | #1360c4 / #fff | yours: the country you pinned, the day's total on the result card |
 | `--accent` / `--accent-wash` | #ff5a14 (icon pin orange) / 28% | the signature element only: the true country and its outline (and the one pin on the feed splash, #39) |
 | `--accent-text` | #c2410c light, #ff6a2a dark | the true country's name on the map: same orange family, dark enough for 4.5:1 text contrast (#49) |
-| `--crowd` | primary at 30% | (unused since #52: other players' pins are `--primary` dots with a white rim) |
+| `--backdrop` | navy at 55% (dark: near-black at 70%) | behind the rules pop-up |
 | `--ink` / `--muted` / `--border` | #0b2545 / #4a6788 / #cfe3f5 | text / secondary / lines |
 | `--canvas` / `--paper` | #eef7ff / #fff | page / cards |
 | `--sea` / `--sea-light` / `--coast` / `--shore` / `--land` | #bfe6ff / #e2f5ff / #9ed5fb / #4c9fdc / #fff | open water (lighter in the middle, with a faint hexagon grid in `--coast`) / shallow water / coastline / base of every country shade and country borders |
@@ -24,7 +24,7 @@ Reference look: the app icon and the Devpost thumbnail, not a generic map app. A
 | `--band-high` / `--band-mid` / `--band-low` | #2fb344 / #f5b700 / #f46a61 | a round's score (≥80%, ≥40%, less), same bands as the comment's squares; numbers on them in `--on-band` (#0b2545) |
 | `--done` | #1e7f37 | the Posted button |
 
-Map: every sub is a country and every region a continent. On a portrait phone (frame narrower than 0.9:1) the map opens zoomed in (up to 2x) so the land fills the frame's height, centred on the land; swipe sideways to explore, pinch out for the whole map. No wrap-around: scoring measures straight across the map. One level of names at a time: continent names show at the whole-map view and fade out between 1.2x and 1.5x zoom; country names (r/…) appear once they are gone (from 1.5x), each once it reads at 10 px or more; it may run past its country's width (up to 1.6x). Labels never overlap: continents go first, then countries, biggest first. Marks (pin, truth, crowd) keep a fixed size on screen. Dragging the map never selects its names.
+Map: every sub is a country and every region a continent. On a portrait phone (frame narrower than 0.9:1) the map opens zoomed in (up to 2x) so the land fills the frame's height, centred on the land; swipe sideways to explore, pinch out for the whole map. No wrap-around: scoring measures straight across the map. One level of names at a time: continent names show at the whole-map view and fade out between 1.2x and 1.5x zoom; country names (r/…) appear once they are gone (from 1.5x), each once it reads at 10 px or more; it may run past its country's width (up to 1.6x). Labels never overlap: at the whole map every continent name shows, shrunk as needed but never below 10 px; country names are placed biggest first and skipped where they would overlap. Marks (pin, truth, crowd) keep a fixed size on screen. Dragging the map never selects its names.
 
 Dark mode: same tokens on the icon's deep navy (#0b3d80 sea, a night sky from #2a7fd8 to #071a33), redefined under `prefers-color-scheme: dark` and `[data-theme='dark']`. Buttons and pins keep their light colours.
 

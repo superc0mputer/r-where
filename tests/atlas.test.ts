@@ -200,7 +200,7 @@ void test('labels: at the whole map every continent name shows and none overlap 
         const { size, lines } = continentLabel(r.name, box.box, ppu, 1, r.x);
         return { x: r.x, y: r.y, size, lines };
       }),
-      8 / ppu,
+      10 / ppu,
     );
     const boxes = sized.map((l, i) => ({
       id: String(i),
@@ -210,6 +210,6 @@ void test('labels: at the whole map every continent name shows and none overlap 
       h: l.size * 1.1 * l.lines.length,
     }));
     assert.equal(placeLabels(boxes).size, ATLAS.regions.length, `ppu ${ppu}`);
-    assert.ok(sized.every((l) => l.size * ppu >= 8), `readable at ppu ${ppu}`);
+    assert.ok(sized.every((l) => l.size * ppu >= 9.99), `readable at ppu ${ppu}`);
   }
 });

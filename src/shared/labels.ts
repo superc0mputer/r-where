@@ -37,6 +37,14 @@ export const countryLabelSize = (
 export const continentOpacity = (k: number): number =>
   k <= 1.2 ? 1 : k >= 1.8 ? 0 : (1.8 - k) / 0.6;
 
+/**
+ * One level of names at a time: continent names while they are at least half
+ * visible, country names (those that fit) once they have faded past that. A
+ * mix of both reads as if some communities were missing (#52).
+ */
+export const showsContinentNames = (k: number): boolean =>
+  continentOpacity(k) >= 0.5;
+
 /** Continent names never shrink below this on screen. */
 export const CONTINENT_MIN_PX = 10;
 

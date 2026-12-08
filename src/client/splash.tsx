@@ -9,6 +9,7 @@ import { countryFill } from './shade';
 import {
   SPLASH_CONTINENTS,
   SPLASH_COUNTRIES,
+  SPLASH_HOPS,
   SPLASH_PIN,
   SPLASH_VIEWBOX,
 } from './splash-map';
@@ -30,9 +31,8 @@ const HEX_TILE = `M0 ${HEX_H}L${HEX / 2} 0H${1.5 * HEX}L${2 * HEX} ${HEX_H}L${1.
 /** Pin size in map units: about 55 px tall at the splash's usual width. */
 const PIN = 6;
 
-// Two other continent centres (from the atlas) the pin tries before it lands.
-const HOP_1 = { x: 140, y: 369 }; // entertainment
-const HOP_2 = { x: 712, y: 351 }; // money
+/** How far the pin lifts between two spots, in map units. */
+const LIFT = 40;
 
 /**
  * A small atlas drawn from pre-built outlines (scripts/build-splash-map.ts),
@@ -47,13 +47,20 @@ const SplashMap = () => {
   const head = y - 26 * PIN;
   // The country the pin lands on lights up like the right answer in the game.
   const hit = SPLASH_COUNTRIES.find((c) => c.sub === SPLASH_PIN.sub);
-  // The hunt keyframes in index.css read the hops from these properties.
+  // The hunt keyframes in index.css read the path from these properties:
+  // each spot the pin tries, and the top of each arc between them.
   const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
-    const hop = (p: { x: number; y: number }) =>
-      `translate(${p.x - x}px, ${p.y - y}px)`;
-    ref.current?.style.setProperty('--hop-1', hop(HOP_1));
-    ref.current?.style.setProperty('--hop-2', hop(HOP_2));
+    const at = (p: { x: number; y: number }, lift = 0) =>
+      `translate(${p.x - x}px, ${p.y - y - lift}px)`;
+    const mid = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+      at({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, LIFT);
+    const [one = SPLASH_PIN, two = SPLASH_PIN] = SPLASH_HOPS;
+    const set = (k: string, v: string) => ref.current?.style.setProperty(k, v);
+    set('--hop-1', at(one));
+    set('--arc-1', mid(one, two));
+    set('--hop-2', at(two));
+    set('--arc-2', mid(two, SPLASH_PIN));
   }, [x, y]);
   return (
     <svg
@@ -104,8 +111,9 @@ const SplashMap = () => {
         <Pin at={{ x, y }} u={PIN} tone="truth" />
       </g>
       <g className="splash-score">
-        <rect x={x - 140} y={head - 100} width={280} height={84} rx={42} />
-        <text x={x} y={head - 40} textAnchor="middle">
+        {/* Beside the pin's head, not above it, so a short feed frame keeps it. */}
+        <rect x={x + 40} y={head - 10} width={280} height={84} rx={42} />
+        <text x={x + 180} y={head + 50} textAnchor="middle">
           +5,000
         </text>
       </g>

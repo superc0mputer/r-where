@@ -19,6 +19,7 @@ import { pathOf } from '../../shared/hexgrid';
 import {
   continentLabel,
   continentOpacity,
+  showsContinentNames,
   countryLabelSize,
   labelHalfWidth,
   labelWidth,
@@ -103,9 +104,10 @@ const labelLayer = (k: number, ppu: number, truthSub: string | undefined) => {
   const u = 1 / (k * ppu); // one screen pixel in map units at this zoom
   // Labels: continents first, then countries biggest first; drop overlaps.
   const fade = continentOpacity(k);
-  // Fading continent names stop claiming space so country names can show.
+  // One level at a time: continent names zoomed out, country names zoomed in.
+  const continents = showsContinentNames(k);
   const continentLabels =
-    fade >= 0.5
+    continents
       ? CONTINENTS.map(({ r, box }) => {
           const { size, lines } = continentLabel(r.name, box, ppu, k);
           const half = labelHalfWidth(lines, size) + 4 * u;
@@ -114,7 +116,7 @@ const labelLayer = (k: number, ppu: number, truthSub: string | undefined) => {
         })
       : [];
   const countryLabels = COUNTRIES_BY_SIZE.flatMap(({ s, box }) => {
-    if (truthSub === s.sub) return [];
+    if (continents || truthSub === s.sub) return [];
     const size = countryLabelSize(`r/${s.sub}`, box, ppu, k);
     return size ? [{ s, size }] : [];
   });

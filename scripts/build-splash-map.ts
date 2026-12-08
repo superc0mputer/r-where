@@ -9,6 +9,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ATLAS, atlasShapes } from '../src/shared/atlas';
 import { compactPath, simplifyRing } from '../src/shared/outline';
+import { MAP_H, MAP_W } from '../src/shared/constants';
 
 /** Map units a simplified coastline may stray; invisible at splash size. */
 export const SPLASH_EPS = 3;
@@ -48,6 +49,21 @@ export const splashModule = (): string => {
   });
   // The pin sits on the biggest community: the most recognisable spot.
   const top = ATLAS.subs.reduce((a, b) => (b.members > a.members ? b : a));
+  // Before it lands, the pin tries the two biggest communities of other
+  // continents in the middle of the map, so a cropped splash never cuts it off.
+  const hops: { x: number; y: number }[] = [];
+  const tried = new Set([top.region]);
+  for (const s of [...ATLAS.subs].sort((a, b) => b.members - a.members)) {
+    if (hops.length === 2) break;
+    const mid =
+      s.x > MAP_W * 0.26 &&
+      s.x < MAP_W * 0.74 &&
+      s.y > MAP_H * 0.43 &&
+      s.y < MAP_H * 0.71;
+    if (!mid || tried.has(s.region)) continue;
+    tried.add(s.region);
+    hops.push({ x: Math.round(s.x), y: Math.round(s.y) });
+  }
   const box = [
     x0 - MARGIN,
     y0 - MARGIN,
@@ -62,6 +78,8 @@ export const splashModule = (): string => {
     `export const SPLASH_VIEWBOX = '${box.map((n) => Math.round(n)).join(' ')}';`,
     '',
     `export const SPLASH_PIN = { sub: '${top.sub}', x: ${Math.round(top.x)}, y: ${Math.round(top.y)} };`,
+    '',
+    `export const SPLASH_HOPS = ${JSON.stringify(hops).replace(/"/g, '')};`,
     '',
     'export const SPLASH_CONTINENTS: SplashContinent[] = [',
     ...items.map(

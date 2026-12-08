@@ -14,6 +14,7 @@ import {
   continentOpacity,
   countryLabelSize,
   labelWidth,
+  showsContinentNames,
   placeLabels,
 } from '../src/shared/labels';
 import { MAX_ROUND_SCORE } from '../src/shared/constants';
@@ -106,6 +107,11 @@ void test('labels: countries appear when zoomed in, continents fade out', () => 
   assert.equal(continentOpacity(1.2), 1);
   assert.ok(Math.abs(continentOpacity(1.5) - 0.5) < 1e-9);
   assert.equal(continentOpacity(1.8), 0);
+  // One level of names at a time (#52): continents up to 1.5x, countries after.
+  assert.equal(showsContinentNames(1), true);
+  assert.equal(showsContinentNames(1.5), true);
+  assert.equal(showsContinentNames(1.51), false);
+  assert.equal(showsContinentNames(2), false);
   // A name may run up to 1.6x past its country's width, but never under 10 px.
   const narrow = { x0: 0, y0: 0, x1: 20, y1: 100 };
   const over = countryLabelSize('r/abc', narrow, 1, 1);

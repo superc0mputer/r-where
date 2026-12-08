@@ -12,7 +12,8 @@ Reference look: the app icon and the Devpost thumbnail, not a generic map app. A
 | `--sea` / `--sea-light` / `--coast` / `--shore` / `--land` | #bfe6ff / #e2f5ff / #9ed5fb / #4c9fdc / #fff | open water (lighter in the middle, with a faint hexagon grid in `--coast`) / shallow water / coastline / base of every country shade and country borders |
 | `--hue-<region>` | one per continent | a continent's colour family; countries use 6 shades mixed with `--land`, and neighbours never share a shade |
 | `--success` / `--danger` | #2e7d32 / #c62828 | states only (errors) |
-| `--sky-1..3` / `--ray` / `--sparkle` / `--on-sparkle` | #46aef7 → #1f80e0 → #1360c4 / white 8% / #fff6c2 / #6b4a00 | the page background; its light centre sits behind the map, never behind text / text on a sparkle chip |
+| `--sky-1..3` / `--ray` | #46aef7 → #1f80e0 → #1360c4 / white 8% | the page background; its light centre sits behind the map, never behind text |
+| `--sparkle` / `--on-sparkle` | #fff6c2 / #6b4a00 | chips (Sample clue, streak) and their text |
 | `--on-sky` / `--navy` / `--pill` | #fff / #0b3d80 / navy 88% | large text straight on the sky, always with a navy drop shadow; small text on the sky sits on a navy pill |
 | `--white` | #fff | pin balls and outlines |
 | `--frame` / `--lift` | #fff / navy 28% | the white border and soft shadow round cards and the map |
@@ -23,14 +24,14 @@ Reference look: the app icon and the Devpost thumbnail, not a generic map app. A
 | `--band-high` / `--band-mid` / `--band-low` | #2fb344 / #f5b700 / #f46a61 | a round's score (≥80%, ≥40%, less), same bands as the comment's squares; numbers on them in `--on-band` (#0b2545) |
 | `--done` | #1e7f37 | the Posted button |
 
-Map: every sub is a country and every region a continent. On a portrait phone (frame narrower than 0.9:1) the map opens zoomed in (up to 2x) so the land fills the frame's height, centred on the land; swipe sideways to explore, pinch out for the whole map. No wrap-around: scoring measures straight across the map. Continent names show at the whole-map view and fade out between 1.2x and 1.8x zoom. A country name (r/…) shows once it reads at 10 px or more; it may run past its country's width (up to 1.6x). Labels never overlap: continents go first, then countries, biggest first. Marks (pin, truth, crowd) keep a fixed size on screen. Dragging the map never selects its names.
+Map: every sub is a country and every region a continent. On a portrait phone (frame narrower than 0.9:1) the map opens zoomed in (up to 2x) so the land fills the frame's height, centred on the land; swipe sideways to explore, pinch out for the whole map. No wrap-around: scoring measures straight across the map. One level of names at a time: continent names show at the whole-map view and fade out between 1.2x and 1.8x zoom; country names (r/…) appear only once the continent names are past half faded (above 1.5x), each once it reads at 10 px or more; it may run past its country's width (up to 1.6x). Labels never overlap: continents go first, then countries, biggest first. Marks (pin, truth, crowd) keep a fixed size on screen. Dragging the map never selects its names.
 
 Dark mode: same tokens on the icon's deep navy (#0b3d80 sea, a night sky from #2a7fd8 to #071a33), redefined under `prefers-color-scheme: dark` and `[data-theme='dark']`. Buttons and pins keep their light colours.
 
 Type: body text in `--font` (the system sans stack, like Reddit's UI); headlines, the wordmark, buttons, scores and continent names in `--font-display` (the system's rounded face where there is one), weight 800. Sizes 12 to 22 px for text, 30 and 44 px for headlines and the day's score.
 Shape: 16 px radius and a 3 px `--frame` border (white, blue-grey in dark mode) on cards and the map; full radius on buttons and chips; hexagons for round pips. Touch targets at least 44 px (buttons are 48).
 Gloss: only the sky, the sea, buttons, pins and the clue's avatar carry gradients. Text on the sky is white with a navy shadow (19 px bold or more) or sits on a navy pill; button text is 19 px at weight 800. A disabled button is frosted glass on the sky, never a faded orange.
-Motion: feedback only (a pin drops, a score's hexagon pops, the current pip pulses, the loading pin bobs, a pressed button sinks). All of it stops under `prefers-reduced-motion`.
+Motion: feedback only (a pin drops, a score's hexagon pops, the current pip pulses, the loading pin bobs, a pressed button sinks). One exception, the feed splash: a CSS-only attract loop on the game's own map (tiles pop in, the pin tries two spots and lands with a ripple and +5,000, the rays turn, a shine crosses the button), since it is what makes people open the game. All of it stops under `prefers-reduced-motion`, leaving the landed pin as a still picture.
 Never: glow, emoji in UI chrome, text in capitals, marketing words, a hint at the hidden community's name length. (Emoji are allowed in the shareable result comment, which is user content.)
 Every screen starts with a title or the round HUD (wordmark and one hexagon per round, coloured by band once played) and shows data; loading, error and empty (first player) states each have one component.
 Mid-round, show only the clue, the map and one action. No option lists, ever (one rule).

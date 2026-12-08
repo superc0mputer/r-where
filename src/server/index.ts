@@ -58,8 +58,11 @@ const createDailyPost = async () => {
   const game = await gameFor();
   await game.ensureDay(dayId);
   const post = await reddit.submitCustomPost({ title: postTitle(dayId) });
-  // Result comments for this day go under this post (ADR 0009).
-  await game.setDailyPost(dayId, post.id);
+  // Result comments for this day go under this post (ADR 0009). The post is
+  // up either way: a failed write only means comments use the opened post.
+  await game.setDailyPost(dayId, post.id).catch((err: unknown) => {
+    console.error('setDailyPost failed', err);
+  });
   return post;
 };
 

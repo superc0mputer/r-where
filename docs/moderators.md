@@ -16,7 +16,7 @@ Open the subreddit's **⋯** menu (on desktop, next to the subreddit name; in th
 
 | Item | What it does | When to use it |
 |---|---|---|
-| **r/wheredaily: post today's map** | Creates another post for today's map. It doesn't change the day. | If today's post was deleted or you want it at the top again. |
+| **r/wheredaily: post today's map** | Creates another post for today's map. It doesn't change the day. From then on, today's result comments go under this new post. | If today's post was deleted or you want it at the top again. |
 | **r/wheredaily: clue mode** | Shows and sets where new days get their clues. | Once, when setting up: choose **live**. |
 | **r/wheredaily: test live clues** | Builds a day from live posts without saving it, then shows how many clues it found and how long it took. The details go to the app logs. | To check that live clues work before a real day depends on it. |
 | **r/wheredaily: measure atlas** | Reads every map community's member count and writes it to the logs. | Maintainers only, when updating the map sizes. |

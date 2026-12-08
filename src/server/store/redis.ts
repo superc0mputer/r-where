@@ -17,4 +17,7 @@ export const devvitStore = (): Store => ({
     void (await redis.zAdd(k, { member, score })),
   zRank: async (k, m) => (await redis.zRank(k, m)) ?? undefined,
   zCard: async (k) => await redis.zCard(k),
+  del: async (...keys) => {
+    if (keys.length > 0) await redis.del(...keys);
+  },
 });

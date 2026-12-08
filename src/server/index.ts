@@ -15,7 +15,13 @@ import { lastLiveSource, rememberLive } from './clues/last-live';
 import { pickPlaylist } from '../shared/playlist';
 import { sourcesFor } from './sources';
 import { dayIdFor } from '../shared/day';
-import { clueModeForm, getClueMode, modeFromForm, setClueMode } from './config';
+import {
+  clueModeForm,
+  getClueMode,
+  modeFromForm,
+  resetDayForm,
+  setClueMode,
+} from './config';
 import { MEMBERS_LOG_PREFIX, measureMembers, measuredCount } from './measure';
 import { ATLAS } from '../shared/atlas';
 import { streakFlair } from '../shared/share';
@@ -129,6 +135,42 @@ app.post('/internal/form/clue-mode', async (c) => {
       appearance: 'success',
     },
   });
+});
+
+/** Menus are moderator-only, but form endpoints change data: check again. */
+const isModerator = async (): Promise<boolean> => {
+  const user = await reddit.getCurrentUser();
+  const sub = context.subredditName;
+  return (
+    !!user &&
+    !!sub &&
+    (await user.getModPermissionsForSubreddit(sub)).length > 0
+  );
+};
+
+app.post('/internal/menu/reset-day', async (c) =>
+  c.json<UiResponse>({ showForm: resetDayForm(await getClueMode(store)) }),
+);
+
+app.post('/internal/form/reset-day', async (c) => {
+  if (!(await isModerator()))
+    return c.json<UiResponse>({ showToast: 'Only moderators can do that' });
+  const body: { confirm?: unknown } = await c.req.json();
+  if (body.confirm !== true)
+    return c.json<UiResponse>({ showToast: 'Nothing reset: tick the box first' });
+  try {
+    const day = await (await gameFor()).resetDay(dayIdFor(new Date()));
+    console.log(`reset-day ${day.dayId}: rebuilt with ${day.mode} clues`);
+    return c.json<UiResponse>({
+      showToast: {
+        text: `Today's map rebuilt with ${day.mode} clues`,
+        appearance: 'success',
+      },
+    });
+  } catch (err) {
+    console.error('reset-day failed', err);
+    return c.json<UiResponse>({ showToast: 'Reset failed: see logs' });
+  }
 });
 
 app.post('/internal/menu/measure-atlas', async (c) => {

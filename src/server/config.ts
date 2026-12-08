@@ -47,3 +47,23 @@ export const clueModeForm = (
     ],
   },
 });
+
+/** Confirmation before a moderator resets today's map (issue #60). */
+export const resetDayForm = (
+  current: ClueMode,
+): ShowForm<{ confirm: boolean }> => ({
+  name: 'resetDay',
+  form: {
+    title: "Reset today's map?",
+    description: `Deletes everything played today (scores, crowd pins, leaderboard, result comment claims) and builds today's map again with clue mode "${current}". Streaks and earlier days stay. Comments already posted stay on Reddit.`,
+    acceptLabel: 'Reset',
+    fields: [
+      {
+        type: 'boolean',
+        name: 'confirm',
+        label: "Yes, delete today's plays",
+        defaultValue: false,
+      },
+    ],
+  },
+});

@@ -30,5 +30,12 @@ export const memoryStore = (): Store => {
       return sorted.findIndex(([member]) => member === m);
     },
     zCard: async (k) => zset(k).size,
+    del: async (...keys) => {
+      for (const k of keys) {
+        kv.delete(k);
+        hashes.delete(k);
+        zsets.delete(k);
+      }
+    },
   };
 };

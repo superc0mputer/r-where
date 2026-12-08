@@ -41,6 +41,13 @@
         "endpoint": "/internal/menu/clue-mode"
       },
       {
+        "label": "r/wheredaily: reset today's map",
+        "description": "Deletes today's plays and builds today's map again with the current clue mode",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/reset-day"
+      },
+      {
         "label": "r/wheredaily: measure atlas",
         "description": "Reads subscriber counts of all atlas subs and logs them",
         "location": "subreddit",
@@ -57,7 +64,8 @@
     ]
   },
   "forms": {
-    "clueMode": "/internal/form/clue-mode"
+    "clueMode": "/internal/form/clue-mode",
+    "resetDay": "/internal/form/reset-day"
   },
   "scheduler": {
     "tasks": {

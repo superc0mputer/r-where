@@ -70,15 +70,15 @@ python3 scripts/make-banner.py       # docs/brand/reddit-banner.png, README head
 python3 scripts/make-feature-map.py  # docs/media/feature-map.png, docs/media/thumbnail.png
 ```
 
-The developers.reddit.com listing assets (`docs/media/promo/`: 14 s video, fallback, tile, icon) also use real screens of the game. Capture them first, with the preview running:
+The developers.reddit.com listing assets (`docs/media/promo/`: 14 s video, fallback, tile, icon) and the same video as a GIF for Devpost (`devpost.gif`) also use real screens of the game. Capture them first, with the preview running:
 
 ```bash
 make preview                                   # in another terminal
 ./node_modules/.bin/tsx scripts/capture-promo.ts  # the map and result screen, via headless Chrome
-python3 scripts/make-promo.py                  # frames, then the MP4 via scripts/encode-mp4.swift (no ffmpeg)
+python3 scripts/make-promo.py                  # frames, the MP4 via scripts/encode-mp4.swift (no ffmpeg), then the GIF
 ```
 
-The captures come from a sample day, so they show no clue text: the map is cropped to the map area, and the result screen shows only communities and scores.
+The GIF holds the sky still, so it stays under 4 MB. The captures come from a sample day, so they show no clue text: the map is cropped to the map area, and the result screen shows only communities and scores.
 
 Only `assets/icon.png` belongs in `assets/`: Devvit uploads that whole folder with every version.
 

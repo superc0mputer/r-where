@@ -4,6 +4,7 @@ docs/media/promo/featuring.mp4   1500x1000 (3:2), 14 s, 30 fps, H.264, under 3 M
 docs/media/promo/fallback.png    1500x1000, the video's first frame (= docs/media/thumbnail.png)
 docs/media/promo/tile.png        560x256 tile image
 docs/media/promo/icon.png        1024 px promotional icon (= assets/icon.png)
+docs/media/promo/devpost.gif     the same video as a looping GIF for the Devpost gallery
 
 The video: title card, 1 read yesterday's post, 2 pin where it was posted (the
 game's own map), 3 the result screen, back to the title card so it loops. Scenes
@@ -76,10 +77,13 @@ def svg(body):
     return s.replace('</defs>', DEFS + '</defs>', 1)
 
 
+STILL = False  # True for the GIF: rays and sparkles hold still, so frames repeat and the GIF stays small
+
+
 def sky(t):
     """The icon's radial sky; rays turn 15 degrees over the whole loop (24-fold, so the loop is seamless)."""
     cx, cy = W / 2, H * 0.36
-    rot = 15 * t / SECONDS
+    rot = 0 if STILL else 15 * t / SECONDS
     out = [f'<rect width="{W}" height="{H}" fill="url(#bg)"/>']
     L = 3 * W
     for i in range(24):
@@ -89,7 +93,7 @@ def sky(t):
 
 
 def twinkle(t, x, y, r, phase):
-    k = 0.85 + 0.15 * math.sin(2 * math.pi * (t / 3.5 + phase))  # gentle, 3.5 s period
+    k = 1.0 if STILL else 0.85 + 0.15 * math.sin(2 * math.pi * (t / 3.5 + phase))  # gentle, 3.5 s period
     return sparkle(x, y, r * k, 0.75 + 0.25 * k)
 
 
@@ -222,7 +226,8 @@ def frame(i, m, r):
 
 
 def render_frame(args):
-    i, m, r, d = args
+    global STILL
+    i, m, r, d, STILL = args  # workers are spawned fresh, so the switch travels with each job
     render(frame(i, m, r), W, H, os.path.join(d, f'f{i:04d}.png'), colors=None)
     return i
 
@@ -247,7 +252,41 @@ def encode(frames_dir, out):
         subprocess.run([exe, frames_dir, out, str(FPS), '1150000'], check=True)
 
 
+GIF_W, GIF_STEP = 900, 2  # 900x600, 15 fps, about 3.7 MB
+
+
+def gif(frames_dir, out):
+    """The video as a looping GIF from the still-sky frames.
+
+    One shared 256-colour octree palette, no dithering: per-frame palettes or
+    dithering change most pixels every frame and more than double the size;
+    median cut shifts the tile and pin hues, max coverage bands the sky."""
+    names = sorted(f for f in os.listdir(frames_dir) if f.endswith('.png'))
+    size = (GIF_W, GIF_W * H // W)
+    ims = [Image.open(os.path.join(frames_dir, f)).convert('RGB').resize(size, Image.LANCZOS) for f in names]
+    # palette from a grid of every 7th frame, so every scene gets its colours
+    small = [im.resize((300, 200)) for im in ims[::7]]
+    grid = Image.new('RGB', (300 * 6, 200 * ((len(small) + 5) // 6)))
+    for k, im in enumerate(small):
+        grid.paste(im, ((k % 6) * 300, (k // 6) * 200))
+    pal = grid.quantize(colors=256, method=Image.Quantize.FASTOCTREE)
+    q = [im.quantize(palette=pal, dither=Image.Dither.NONE) for im in ims]
+    # GIF delays are in 1/100 s: alternate 6 and 7 to average 1/15 s
+    ms = [60 if k % 3 == 0 else 70 for k in range(len(q))]
+    q[0].save(out, save_all=True, append_images=q[1:], duration=ms, loop=0, optimize=True, disposal=1)
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--gif-frames']:  # render only the GIF's still-sky frames: --gif-frames <dir>
+        m, r = Map(), Result()
+        os.makedirs(sys.argv[2], exist_ok=True)
+        with Pool(8) as pool:
+            list(pool.imap_unordered(render_frame, [(i, m, r, sys.argv[2], True) for i in range(0, FPS * SECONDS, GIF_STEP)]))
+        sys.exit()
+    if sys.argv[1:2] == ['--gif']:  # rebuild only the GIF from kept frames: --gif <frames-dir>
+        gif(sys.argv[2], f'{OUT}/devpost.gif')
+        print('devpost.gif', os.path.getsize(f'{OUT}/devpost.gif'), 'bytes')
+        sys.exit()
     os.makedirs(OUT, exist_ok=True)
     render(tile(), 560, 256, f'{OUT}/tile.png', colors=None)
     shutil.copy('assets/icon.png', f'{OUT}/icon.png')
@@ -257,7 +296,7 @@ if __name__ == '__main__':
     frames = tempfile.mkdtemp(prefix='promo-')
     todo = [int(x) for x in only] if only else range(n)
     with Pool(8) as pool:
-        for k, _ in enumerate(pool.imap_unordered(render_frame, [(i, m, r, frames) for i in todo])):
+        for k, _ in enumerate(pool.imap_unordered(render_frame, [(i, m, r, frames, False) for i in todo])):
             if k % 60 == 0:
                 print(f'{k}/{len(todo)} frames', flush=True)
     if only:
@@ -266,6 +305,15 @@ if __name__ == '__main__':
     shutil.copy(os.path.join(frames, 'f0000.png'), f'{OUT}/fallback.png')
     encode(frames, f'{OUT}/featuring.mp4')
     shutil.rmtree(frames)
+    # The GIF: every GIF_STEP-th frame again, with a still sky.
+    gif_frames = tempfile.mkdtemp(prefix='promo-gif-')
+    with Pool(8) as pool:
+        list(pool.imap_unordered(render_frame, [(i, m, r, gif_frames, True) for i in range(0, n, GIF_STEP)]))
+    gif(gif_frames, f'{OUT}/devpost.gif')
+    if os.environ.get('KEEP_FRAMES'):
+        print('GIF frames kept in', gif_frames)
+    else:
+        shutil.rmtree(gif_frames)
     for f in sorted(os.listdir(OUT)):
         p = os.path.join(OUT, f)
         if os.path.isfile(p):

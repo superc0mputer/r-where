@@ -1,18 +1,15 @@
 import './index.css';
 
 import { requestExpandedMode } from '@devvit/web/client';
-import { StrictMode, useEffect, useRef } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MAX_ROUND_SCORE } from '../shared/constants';
 import { SPLASH_LINE } from '../shared/onboarding';
+import type { Box } from '../shared/labels';
+import { splashScene } from '../shared/splash';
+import { ContinentNames, SeaPattern } from './components/MapArt';
 import { Pin, PinGradients } from './components/Pin';
-import { countryFill } from './shade';
-import {
-  SPLASH_CONTINENTS,
-  SPLASH_COUNTRIES,
-  SPLASH_HOPS,
-  SPLASH_PIN,
-  SPLASH_VIEWBOX,
-} from './splash-map';
+import { CONTINENTS, COUNTRIES, PATH_OF } from './map-data';
 
 /** Today's UTC date, the day the map belongs to: "Tuesday 8 December". */
 const todayLabel = (now: Date): string =>
@@ -23,105 +20,175 @@ const todayLabel = (now: Date): string =>
     timeZone: 'UTC',
   });
 
-// The game's sea grid (AtlasMap), a little bigger for the small splash.
-const HEX = 22;
-const HEX_H = (HEX * Math.sqrt(3)) / 2;
-const HEX_TILE = `M0 ${HEX_H}L${HEX / 2} 0H${1.5 * HEX}L${2 * HEX} ${HEX_H}L${1.5 * HEX} ${2 * HEX_H}H${HEX / 2}ZM${2 * HEX} ${HEX_H}H${3 * HEX}`;
+const SCENE = splashScene();
+const { view: VIEW, pin: PIN_AT, hops: HOPS } = SCENE;
+const HIT = PATH_OF.get(PIN_AT.sub);
+const SCORE = `+${MAX_ROUND_SCORE.toLocaleString('en-US')}`;
 
-/** Pin size in map units: about 55 px tall at the splash's usual width. */
-const PIN = 6;
+// Sizes on screen, the same on every device (the map itself zooms to fill
+// whatever frame the feed gives it).
+/** The pin, tip to top, in screen pixels. */
+const PIN_PX = 44;
+/** The pin's height in its own units (Pin.tsx: tip to the top of the head). */
+const PIN_UNITS = 31.5;
+/** The score badge's height in screen pixels. */
+const BADGE_PX = 26;
+/** How far the pin lifts between two spots, in screen pixels. */
+const LIFT_PX = 28;
+/** The ripple's radius when it starts to grow, in screen pixels. */
+const RIPPLE_PX = 26;
 
-/** How far the pin lifts between two spots, in map units. */
-const LIFT = 40;
+/** Screen pixels per map unit for a frame: the map fills it ("slice"). */
+const scaleFor = (w: number, h: number): number =>
+  Math.max(w / VIEW.w, h / VIEW.h) || 0.4;
 
 /**
- * A small atlas drawn from pre-built outlines (scripts/build-splash-map.ts),
- * so the feed shows a game without loading the map or calling the API. It
- * plays the game in a loop, CSS only: the continents pop in, the pin tries
- * two continents, then lands with a ripple and a score. Without motion it is
- * a still picture of the landed pin. It shrinks to whatever height the post
- * leaves.
+ * The game's own map (MapArt: same outlines, colours, sea and continent
+ * names; no country names at feed size), so the feed shows the game without
+ * calling the API. It plays the game in a loop, CSS only: the continents pop
+ * in, the pin tries two continents, then lands with a ripple and a score.
+ * Without motion it is a still picture of the landed pin. It fills whatever
+ * height the post leaves; the pin and badge keep one size on screen.
  */
 const SplashMap = () => {
-  const { x, y } = SPLASH_PIN;
-  const head = y - 26 * PIN;
-  // The country the pin lands on lights up like the right answer in the game.
-  const hit = SPLASH_COUNTRIES.find((c) => c.sub === SPLASH_PIN.sub);
+  const ref = useRef<SVGSVGElement>(null);
+  const [frame, setFrame] = useState(() => ({
+    w: window.innerWidth,
+    h: window.innerHeight * 0.55,
+  }));
+  // Before the first paint, so the still (reduced-motion) picture never
+  // flashes at a guessed size. clientWidth/Height leave out the frame border,
+  // which the map does not fill.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setFrame({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const ppu = scaleFor(frame.w, frame.h);
+  const u = 1 / ppu; // one screen pixel in map units
+  const pinU = (PIN_PX / PIN_UNITS) * u;
+  const { x, y } = PIN_AT;
+  const ballY = y - 21 * pinU; // the middle of the pin's head
+  const badgeH = BADGE_PX * u;
+  const badgeW = badgeH * 3.3;
+  const badgeX = x + 8 * pinU;
+  const lift = LIFT_PX * u;
+  // What the frame shows of the map ("slice" crops the longer side), less a
+  // small inset, and where the landed pin and its badge sit.
+  const seenW = frame.w * u;
+  const seenH = frame.h * u;
+  const inset = 4 * u;
+  const seen = {
+    x0: VIEW.x + (VIEW.w - seenW) / 2 + inset,
+    y0: VIEW.y + (VIEW.h - seenH) / 2 + inset,
+    x1: VIEW.x + (VIEW.w + seenW) / 2 - inset,
+    y1: VIEW.y + (VIEW.h + seenH) / 2 - inset,
+  };
+  const marks = {
+    x0: x - 12 * pinU,
+    y0: y - PIN_UNITS * pinU - 4 * u,
+    x1: badgeX + badgeW + 4 * u,
+    y1: y + 4 * u,
+  };
+  /** A name shows only if the frame shows all of it and the pin leaves it clear. */
+  const keep = (b: Box) =>
+    b.x0 >= seen.x0 &&
+    b.y0 >= seen.y0 &&
+    b.x1 <= seen.x1 &&
+    b.y1 <= seen.y1 &&
+    (b.x1 < marks.x0 || b.x0 > marks.x1 || b.y1 < marks.y0 || b.y0 > marks.y1);
+
   // The hunt keyframes in index.css read the path from these properties:
   // each spot the pin tries, and the top of each arc between them.
-  const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
-    const at = (p: { x: number; y: number }, lift = 0) =>
-      `translate(${p.x - x}px, ${p.y - y - lift}px)`;
+    const at = (p: { x: number; y: number }, up = 0) =>
+      `translate(${p.x - x}px, ${p.y - y - up}px)`;
     const mid = (a: { x: number; y: number }, b: { x: number; y: number }) =>
-      at({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, LIFT);
-    const [one = SPLASH_PIN, two = SPLASH_PIN] = SPLASH_HOPS;
+      at({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, lift);
+    const [one = PIN_AT, two = PIN_AT] = HOPS;
     const set = (k: string, v: string) => ref.current?.style.setProperty(k, v);
     set('--hop-1', at(one));
     set('--arc-1', mid(one, two));
     set('--hop-2', at(two));
-    set('--arc-2', mid(two, SPLASH_PIN));
-  }, [x, y]);
+    set('--arc-2', mid(two, PIN_AT));
+    // The drop-in and the badge's exit, in screen pixels like the rest.
+    set('--drop', `${-90 * u}px`);
+    set('--slide', `${16 * u}px`);
+  }, [x, y, lift, u]);
+
   return (
     <svg
       ref={ref}
       className="splash-map"
-      viewBox={SPLASH_VIEWBOX}
+      viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
       // Fill the frame edge to edge (no empty sea bands); the hops stay mid-map.
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
       <defs>
         <PinGradients />
-        <pattern
-          id="splash-hex"
-          patternUnits="userSpaceOnUse"
-          width={3 * HEX}
-          height={2 * HEX_H}
-        >
-          <path className="sea-hex" d={HEX_TILE} />
-        </pattern>
+        <SeaPattern />
       </defs>
-      <rect className="sea splash-sea" x="-500" y="-500" width="2000" height="1700" />
-      {/* The game's map, drawn the same way: coast, shaded countries with
-          white borders, shoreline. Names would only crowd it at feed size. Each
-          continent pops in. */}
-      {SPLASH_CONTINENTS.map(({ id, d }, i) => (
+      <rect
+        className="sea"
+        x={VIEW.x - VIEW.w}
+        y={VIEW.y - VIEW.h}
+        width={3 * VIEW.w}
+        height={3 * VIEW.h}
+      />
+      {/* Each continent pops in: coast, shaded countries, shoreline, as in the game. */}
+      {CONTINENTS.map(({ r, d }, i) => (
         <g
-          key={id}
+          key={r.id}
           className="splash-tile"
           style={{ animationDelay: `${0.05 * i}s` }}
         >
-          <path className="splash-tile-shadow" d={d} />
           <path className="coast" d={d} />
-          {SPLASH_COUNTRIES.filter((c) => c.region === id).map((c) => (
-            <path
-              key={c.sub}
-              className="country"
-              d={c.d}
-              style={{ fill: countryFill(c.region, c.shade) }}
-            />
-          ))}
+          {COUNTRIES.filter(({ s }) => s.region === r.id).map(
+            ({ s, d: cd, fill }) => (
+              <path key={s.sub} className="country" d={cd} style={{ fill }} />
+            ),
+          )}
           <path className="shore" d={d} />
         </g>
       ))}
-      {hit && <path className="country-truth splash-hit" d={hit.d} />}
-      <circle className="splash-ripple" cx={x} cy={y} r={70} />
+      {HIT && <path className="country-truth splash-hit" d={HIT} />}
+      <g className="splash-names">
+        <ContinentNames k={1} ppu={ppu} keep={keep} />
+      </g>
+      <circle className="splash-ripple" cx={x} cy={y} r={RIPPLE_PX * u} />
       <g className="splash-hunt">
-        <Pin at={{ x, y }} u={PIN} tone="truth" />
+        <Pin at={{ x, y }} u={pinU} tone="truth" />
       </g>
       <g className="splash-score">
         {/* Beside the pin's head, not above it, so a short feed frame keeps it. */}
-        <rect x={x + 40} y={head - 10} width={280} height={84} rx={42} />
-        <text x={x + 180} y={head + 50} textAnchor="middle">
-          +5,000
+        <rect
+          x={badgeX}
+          y={ballY - badgeH / 2}
+          width={badgeW}
+          height={badgeH}
+          rx={badgeH / 2}
+        />
+        <text
+          x={badgeX + badgeW / 2}
+          y={ballY}
+          fontSize={badgeH * 0.62}
+          textAnchor="middle"
+          dominantBaseline="central"
+        >
+          {SCORE}
         </text>
       </g>
     </svg>
   );
 };
 
-/** Inline view in the feed. Keep it light: no full map, no API call. */
+/** Inline view in the feed. Keep it light: no API call. */
 export const Splash = () => (
   <div className="screen center splash">
     <SplashMap />

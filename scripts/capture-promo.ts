@@ -5,7 +5,7 @@
  * Run with the preview up (make preview), then:
  *   ./node_modules/.bin/tsx scripts/capture-promo.ts
  *
- * Writes docs/media/promo/capture/{map.png,map.json,result.png}.
+ * Writes docs/media/promo/capture/{map.png,map-pinned.png,map.json,result.png}.
  * The map is cropped to the map area only, so the preview's sample clue card
  * never appears. The result screen shows communities and scores, no clue text.
  * Drives a headless Google Chrome over the DevTools protocol; installs nothing.

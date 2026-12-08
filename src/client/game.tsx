@@ -178,7 +178,7 @@ export const App = () => {
           <span className="post-avatar" aria-hidden="true">
             ?
           </span>
-          <span className="post-sub" aria-label="Community hidden">
+          <span className="post-sub" role="img" aria-label="Community hidden">
             r/ ? ? ?
           </span>
           <span>{day.dayId}</span>

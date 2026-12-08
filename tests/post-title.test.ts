@@ -24,3 +24,12 @@ void test('post title clips long clues at a word, within Reddit’s limit', () =
   assert.ok(teaser.endsWith('word…'));
   assert.ok(t.length <= 300);
 });
+
+void test('post title drops a leading ellipsis and never splits an emoji', () => {
+  assert.equal(
+    postTitle('2026-12-08', { title: '… crumb help', mode: 'live' }),
+    'Where was this posted? “crumb help”',
+  );
+  const t = postTitle('2026-12-08', { title: '🍞'.repeat(200), mode: 'live' });
+  assert.ok(!/[\uD800-\uDBFF]…/.test(t));
+});

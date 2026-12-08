@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { CrowdView, GuessResult, Point } from '../../shared/api';
-import { ATLAS, atlasShapes, countryAt } from '../../shared/atlas';
+import { ATLAS, atlasShapes, countryAt, landBox } from '../../shared/atlas';
 import {
   WHOLE_MAP,
   easeInOut,
   flyStep,
   gestureStep,
+  homeView,
   revealView,
   screenToMap,
   settleView,
@@ -65,6 +66,11 @@ const PATH_OF = new Map(COUNTRIES.map((c) => [c.s.sub, c.d]));
 const COUNTRIES_BY_SIZE = [...COUNTRIES].sort(
   (a, b) => b.s.members - a.s.members,
 );
+const LAND_BOX = landBox();
+// One tile of a flat-top honeycomb, HEX map units per side.
+const HEX = 14;
+const HEX_H = (HEX * Math.sqrt(3)) / 2;
+const HEX_TILE = `M0 ${HEX_H}L${HEX / 2} 0H${1.5 * HEX}L${2 * HEX} ${HEX_H}L${1.5 * HEX} ${2 * HEX_H}H${HEX / 2}ZM${2 * HEX} ${HEX_H}H${3 * HEX}`;
 // The land never changes either: one element, so React skips it on every pan frame.
 const LAND = (
   <>
@@ -277,6 +283,7 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
 
   const rect = (): Rect | null => ref.current?.getBoundingClientRect() ?? null;
 
+  const homed = useRef(false);
   // Screen pixels per map unit at zoom 1, for label sizes.
   const [ppu, setPpu] = useState(0.5);
   useEffect(() => {
@@ -285,8 +292,16 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
     const obs = new ResizeObserver(([e]) => {
       if (!e) return;
       const { width, height } = e.contentRect;
-      if (width > 0 && height > 0)
-        setPpu(Math.min(width / MAP_W, height / MAP_H));
+      if (!(width > 0 && height > 0)) return;
+      setPpu(Math.min(width / MAP_W, height / MAP_H));
+      // Once, on the first real size: a tall phone opens zoomed in on the
+      // land instead of a thin strip of map between two seas.
+      if (homed.current) return;
+      homed.current = true;
+      if (mountedRevealed.current || steered.current) return;
+      const home = homeView(width / height, LAND_BOX);
+      camRef.current = home;
+      setCamState(home);
     });
     obs.observe(svg);
     return () => obs.disconnect();
@@ -480,7 +495,23 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
           />
         </radialGradient>
         <PinGradients />
+        {/* The icon's hexagons, faint on the sea, so open water looks drawn. */}
+        <pattern
+          id="sea-hex"
+          patternUnits="userSpaceOnUse"
+          width={3 * HEX}
+          height={HEX * Math.sqrt(3)}
+        >
+          <path className="sea-hex" d={HEX_TILE} />
+        </pattern>
       </defs>
+      <rect
+        className="sea"
+        x={-MAP_W}
+        y={-MAP_H}
+        width={3 * MAP_W}
+        height={3 * MAP_H}
+      />
       {LAND}
       {here && !reveal && (
         <path className="country-picked" d={PATH_OF.get(here.sub) ?? ''} />

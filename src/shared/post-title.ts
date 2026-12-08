@@ -4,9 +4,11 @@ import type { Clue } from './clue';
 export const TEASER_MAX = 110;
 
 const clip = (s: string, max: number): string => {
-  const t = s.replace(/\s+/g, ' ').trim();
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max - 1);
+  // Redaction can leave a leading "…"; a teaser reads better without it.
+  const t = s.replace(/\s+/g, ' ').replace(/^[\s…]+/, '').trim();
+  const chars = Array.from(t); // by code point, so an emoji is never cut in half
+  if (chars.length <= max) return t;
+  const cut = chars.slice(0, max - 1).join('');
   const space = cut.lastIndexOf(' ');
   return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s,;:.!?-]+$/, '')}…`;
 };

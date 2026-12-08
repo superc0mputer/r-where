@@ -4,14 +4,14 @@ import { Pin, PinGradients } from './Pin';
 /** The only loading, error and empty components (DESIGN.md: one each). */
 
 export const Loading = ({ label }: { label: string }) => (
-  <div className="screen center on-sky" role="status" aria-live="polite">
+  <div className="screen center" role="status" aria-live="polite">
     <svg className="loading-pin" viewBox="-12 -34 24 36" aria-hidden="true">
       <defs>
         <PinGradients />
       </defs>
       <Pin at={{ x: 0, y: 0 }} u={1} tone="truth" />
     </svg>
-    {label}
+    <span className="sky-pill">{label}</span>
   </div>
 );
 

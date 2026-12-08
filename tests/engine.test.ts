@@ -137,3 +137,29 @@ void test('result headline follows the share of the day\'s points', async () => 
   assert.equal(headlineFor(10000, 25000), 'Nicely pinned!');
   assert.equal(headlineFor(2000, 25000), 'Tough map today!');
 });
+
+void test('resetDay wipes the day and its plays, then builds it again; other days stay', async () => {
+  const { createGame } = await import('../src/server/game');
+  const { memoryStore } = await import('../src/server/store/memory');
+  const { sourcesFor } = await import('../src/server/sources');
+  const store = memoryStore();
+  const game = createGame(store, sourcesFor('fake'));
+  const today = '2026-12-08';
+  const yesterday = '2026-12-07';
+  const s = { x: 500, y: 350 };
+  for (const day of [yesterday, today]) {
+    await game.ensureDay(day);
+    for (let round = 0; round < 5; round++)
+      await game.guess({ dayId: day, round, ...s }, 'gina');
+  }
+  await game.claimComment(today, 'gina');
+  const fresh = await game.resetDay(today);
+  assert.equal(fresh.dayId, today);
+  assert.deepEqual((await game.day(today, 'gina')).me.results, []);
+  assert.equal(await store.zCard(`board:${today}`), 0);
+  assert.equal(Object.keys(await store.hGetAll(`crowd:${today}:0`)).length, 0);
+  assert.equal(await game.claimComment(today, 'gina'), true);
+  assert.equal((await game.day(yesterday, 'gina')).me.results.length, 5);
+  // Can play today again from round 0.
+  await game.guess({ dayId: today, round: 0, ...s }, 'gina');
+});

@@ -12,11 +12,12 @@ You don't need to do anything day to day.
 
 ## The moderator menu
 
-Open the subreddit's **⋯** menu (on desktop, next to the subreddit name; in the app, the top-right menu). Only moderators see these four items.
+Open the subreddit's **⋯** menu (on desktop, next to the subreddit name; in the app, the top-right menu). Only moderators see these five items.
 
 | Item | What it does | When to use it |
 |---|---|---|
 | **r/wheredaily: post today's map** | Creates another post for today's map. It doesn't change the day. From then on, today's result comments go under this new post. | If today's post was deleted or you want it at the top again. |
+| **r/wheredaily: reset today's map** | Asks for confirmation, then deletes everything played today (scores, crowd pins, leaderboard) and builds today's map again with the current clue mode. Streaks and earlier days stay; comments already posted stay on Reddit. | To switch today to real clues right after setting clue mode to live, e.g. before a demo. Then use **post today's map** for a fresh post. |
 | **r/wheredaily: clue mode** | Shows and sets where new days get their clues. | Once, when setting up: choose **live**. |
 | **r/wheredaily: test live clues** | Builds a day from live posts without saving it, then shows how many clues it found and how long it took. The details go to the app logs. | To check that live clues work before a real day depends on it. |
 | **r/wheredaily: measure atlas** | Reads every map community's member count and writes it to the logs. | Maintainers only, when updating the map sizes. |
@@ -29,7 +30,7 @@ Open the subreddit's **⋯** menu (on desktop, next to the subreddit name; in th
 | **cached** | A fixed set of real posts bundled with the app | A backup demo if live posts misbehave |
 | **fake** | Made-up clues labelled "Sample clue" | Testing only. This is the default after installing. |
 
-A day is built once, the first time anyone opens it or the scheduler runs. Changing the mode affects **the next day that is built**, not a day that already exists. So switch to live before 00:00 UTC to get a live day that night.
+A day is built once, the first time anyone opens it or the scheduler runs. Changing the mode affects **the next day that is built**, not a day that already exists. So switch to live before 00:00 UTC to get a live day that night. Or, to get real clues today: set live, then **reset today's map**.
 
 ## Before judges or players arrive
 

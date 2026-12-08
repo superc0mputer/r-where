@@ -195,6 +195,29 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
     ensureDay,
 
     /**
+     * Moderator tool (issue #60): forgets a day and everything played on it
+     * (results, crowd pins, leaderboard, comment claims), then builds it again
+     * from the current sources. Streaks and other days stay as they are.
+     */
+    async resetDay(dayId: string): Promise<StoredDay> {
+      const rounds = Array.from({ length: ROUNDS_PER_DAY }, (_, r) => r);
+      const crowds = await Promise.all(
+        rounds.map((r) => store.hGetAll(k.crowd(dayId, r))),
+      );
+      const players = new Set(crowds.flatMap((c) => Object.keys(c)));
+      await store.del(
+        k.day(dayId),
+        k.board(dayId),
+        ...rounds.map((r) => k.crowd(dayId, r)),
+        ...[...players].flatMap((u) => [
+          k.results(dayId, u),
+          k.commented(dayId, u),
+        ]),
+      );
+      return await ensureDay(dayId);
+    },
+
+    /**
      * The feed splash's numbers (ADR 0010). Reads only: never builds the day,
      * so a feed impression costs no Reddit calls, and sends no clue data.
      */

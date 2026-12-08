@@ -13,6 +13,8 @@ export type Store = {
   /** Ascending rank (0 = lowest score), undefined if missing. */
   zRank(key: string, member: string): Promise<number | undefined>;
   zCard(key: string): Promise<number>;
+  /** Deletes keys of any type; missing keys are ignored. */
+  del(...keys: string[]): Promise<void>;
 };
 
 /** Produces candidate clues for a day. See docs/adr/0003-clue-modes.md. */

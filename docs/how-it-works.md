@@ -17,7 +17,7 @@ Every day at 00:00 UTC, Reddit's scheduler starts the app and it:
 5. **Picks five clues:** one per community, from five different continents where possible. The pick is seeded by the date, so it is the same for everyone.
 6. **Saves the day** in Redis and creates the day's post in r/wheredaily.
 
-Nobody chooses the clues by hand. Building a day takes 1 to 2 seconds (claim C-09 in [CLAIMS.md](../CLAIMS.md)).
+Nobody chooses the clues by hand. Building a day takes 1 to 2 seconds.
 
 ### If Reddit's API fails
 
@@ -30,7 +30,7 @@ The game never shows an empty day. In live mode, if the API fails or gives too f
 
 ## The map
 
-The map is our own. We picked 138 communities, sorted them into 13 topic continents, and put related communities next to each other. A script lays them out on a hexagon grid and turns each community into a country. A country's area grows with its real number of members (by the square root, so the giants don't swallow the map), measured from the Reddit API on 7 Dec 2026 (claim C-08). 111 of 121 pairs of related communities share a border (claim C-05).
+The map is our own. We picked 138 communities, sorted them into 13 topic continents, and put related communities next to each other. A script lays them out on a hexagon grid and turns each community into a country. A country's area grows with its real number of members (by the square root, so the giants don't swallow the map), measured from the Reddit API on 7 Dec 2026. 111 of 121 pairs of related communities share a border.
 
 ## Scoring
 

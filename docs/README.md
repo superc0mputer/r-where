@@ -13,4 +13,3 @@ Reference for contributors:
 - [DESIGN.md](../DESIGN.md): colours, type and layout rules
 - [contracts/](../contracts/README.md): the API between client and server
 - [adr/](adr/): decision records, one per decision
-- [CLAIMS.md](../CLAIMS.md): every public number with the command behind it

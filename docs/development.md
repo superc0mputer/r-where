@@ -84,4 +84,4 @@ Only `assets/icon.png` belongs in `assets/`: Devvit uploads that whole folder wi
 
 ## Numbers
 
-Any number we show publicly (README, Devpost, video) needs a row in [CLAIMS.md](../CLAIMS.md) with the command that produced it.
+Any number we show publicly (README, Devpost, video) needs the command that produced it, in the PR that adds it.

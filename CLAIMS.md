@@ -1,4 +1,4 @@
-# CLAIMS.md   Frozen: 2026-12-08, code freeze at main 18180c0   Owner: Jennifer Wagner (story)
+# CLAIMS.md
 The only source of public numbers (Devpost, README, video, app copy). No number anywhere public without an ID here.
 
 | ID | Claim (as written publicly) | Value | n | How measured (command) | Commit / date | Used in |

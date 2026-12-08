@@ -215,3 +215,27 @@ void test('a failing flair hook never fails the last guess', async () => {
     last = (await api.request('/guess', json({ dayId: DAY, round, x: s?.x, y: s?.y }))).status;
   assert.equal(last, 200);
 });
+
+void test('comment: goes under the day’s daily post when one is recorded (ADR 0009)', async () => {
+  const game = createGame(memoryStore(), sourcesFor('fake'));
+  const targets: Array<string | undefined> = [];
+  let user = 'carol';
+  const api = createApi({
+    game: async () => game,
+    username: async () => user,
+    postComment: async (_text, dailyPostId) => {
+      targets.push(dailyPostId);
+      return `t1_${targets.length}`;
+    },
+  });
+  // No daily post recorded (e.g. made before this change): the opened post.
+  await playDay(api);
+  assert.equal((await api.request('/comment', json({ dayId: DAY }))).status, 200);
+  // The day's post is recorded; a later re-post for the day replaces it.
+  await game.setDailyPost(DAY, 't3_first');
+  await game.setDailyPost(DAY, 't3_today');
+  user = 'dave';
+  await playDay(api);
+  assert.equal((await api.request('/comment', json({ dayId: DAY }))).status, 200);
+  assert.deepEqual(targets, [undefined, 't3_today']);
+});

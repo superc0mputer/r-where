@@ -5,7 +5,7 @@ For moderators of a subreddit that runs the app (today: [r/wheredaily](https://w
 ## What happens on its own
 
 - **When the app is installed,** it creates today's post right away. That first day uses sample clues, because new installs start in fake mode.
-- **Every day at 00:00 UTC,** it builds a new day and creates a new post. Its title teases the day's first clue, for example `Where was this posted? “My sourdough finally rose”` (sample-clue days get a plain dated title instead).
+- **Every day at 00:00 UTC,** it builds a new day and creates a new post titled like `Where Daily #2 - Wednesday, December 9, 2026`. Players' result comments for that day go under this post.
 - **Every post opens today's map,** so older posts still work. They just show the current day.
 
 You don't need to do anything day to day.
@@ -16,7 +16,7 @@ Open the subreddit's **⋯** menu (on desktop, next to the subreddit name; in th
 
 | Item | What it does | When to use it |
 |---|---|---|
-| **r/wheredaily: post today's map** | Creates another post for today's map. It doesn't change the day. | If today's post was deleted or you want it at the top again. |
+| **r/wheredaily: post today's map** | Creates another post for today's map. It doesn't change the day. From then on, today's result comments go under this new post. | If today's post was deleted or you want it at the top again. |
 | **r/wheredaily: clue mode** | Shows and sets where new days get their clues. | Once, when setting up: choose **live**. |
 | **r/wheredaily: test live clues** | Builds a day from live posts without saving it, then shows how many clues it found and how long it took. The details go to the app logs. | To check that live clues work before a real day depends on it. |
 | **r/wheredaily: measure atlas** | Reads every map community's member count and writes it to the logs. | Maintainers only, when updating the map sizes. |

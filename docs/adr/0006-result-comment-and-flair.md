@@ -1,5 +1,5 @@
 # 0006. Result comment as the player, join by link, streak flair
-Status: accepted (2026-12-07, architect; issue #16)
+Status: accepted (2026-12-07, architect; issue #16). Amended by 0009: the comment now goes under the day's daily post.
 ## Context
 The "Reddit-y" criterion wants players to share and see each other. The result card (#15) needs a "Comment my result" button and a "Join r/<sub>" prompt, and the plan names a streak flair.
 ## Decision

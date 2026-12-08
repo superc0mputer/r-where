@@ -98,6 +98,7 @@ const k = {
   board: (d: string) => `board:${d}`,
   streak: (u: string) => `streak:${u}`,
   commented: (d: string, u: string) => `commented:${d}:${u}`,
+  dailyPost: (d: string) => `dailyPost:${d}`,
 };
 
 /** Value of a comment claim that was given back after a failed post. */
@@ -283,6 +284,16 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
     /** Gives the claim back after a failed post, so the player can try again. */
     async releaseComment(dayId: string, user: string): Promise<void> {
       await store.set(k.commented(dayId, user), RELEASED);
+    },
+
+    /** Records the day's daily post; the latest one wins (ADR 0009). */
+    async setDailyPost(dayId: string, postId: string): Promise<void> {
+      await store.set(k.dailyPost(dayId), postId);
+    },
+
+    /** The day's daily post, if the app created one. */
+    async dailyPost(dayId: string): Promise<string | undefined> {
+      return await store.get(k.dailyPost(dayId));
     },
 
     async markCommented(

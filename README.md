@@ -16,9 +16,9 @@ Built for Reddit's **Game of the Day** hackathon 2026, as an Interactive Post on
 
 Open the day's post in [r/wheredaily](https://www.reddit.com/r/wheredaily) on the Reddit app or on reddit.com.
 
-1. Tap **Play today's map**, then read the clue: the title of a post from yesterday, with the community's name hidden.
+1. The post shows the day's number, how many people played today and your streak. Tap **Play today's map**, then read the clue: the title of a post from yesterday, with the community's name hidden.
 2. Tap the map where you think it was posted. Every country is a community, every continent a topic.
-3. **Lock pin.** The true community lights up, with your score out of 5,000 and other players' pins.
+3. **Lock pin.** The true community lights up, with your score out of 5,000 and other players' pins. **Open post** takes you to the real post.
 4. After five posts: your total, your rank today and your streak. A new map comes at 00:00 UTC.
 
 ## What it does
@@ -40,7 +40,7 @@ Open the day's post in [r/wheredaily](https://www.reddit.com/r/wheredaily) on th
 
 The client is a React webview inside the post. The server is a Hono app on Devvit with Redis. A day is built once, saved in Redis and played by everyone. The answer never reaches the client before the guess: the day call returns titles only, and the guess call returns the truth with the score.
 
-If the Reddit API fails, the day is built from the last good set of live posts (at most 3 days old), minus anything used in the past 7 days. If none is left it uses a bundled set of real posts, and only after that sample clues, which are marked as such on screen. Decisions are in [docs/adr/](https://github.com/superc0mputer/r-where/tree/main/docs/adr/), the API contract in [contracts/](https://github.com/superc0mputer/r-where/blob/main/contracts/README.md).
+If the Reddit API fails, the day is built from the last good set of live posts (at most 3 days old), minus anything used in the past 7 days. If none is left it uses sample clues, which are marked as such on screen. (A slot for hand-picked real posts sits in between, but it is empty in this version.) Decisions are in [docs/adr/](https://github.com/superc0mputer/r-where/tree/main/docs/adr/), the API contract in [contracts/](https://github.com/superc0mputer/r-where/blob/main/contracts/README.md).
 
 ## Results
 

@@ -16,8 +16,8 @@ export type SplashScene = {
 
 /**
  * What the feed splash shows. Before it lands, the pin tries the two biggest
- * communities of other continents in the middle of the map, so a cropped
- * splash never cuts the pin off.
+ * communities of other continents in the middle of the map, so the usual
+ * feed frames (about 1:1 to 3:1) never cut it off.
  */
 export const splashScene = (): SplashScene => {
   const box = landBox();

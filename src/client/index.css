@@ -869,7 +869,7 @@ body:has(.splash)::before {
 }
 @keyframes splash-hunt {
   0% {
-    transform: var(--hop-1) translateY(-120px);
+    transform: var(--hop-1) translateY(var(--drop, -120px));
     opacity: 0;
   }
   6% {
@@ -970,7 +970,7 @@ body:has(.splash)::before {
   }
   96%,
   100% {
-    transform: translateX(20px);
+    transform: translateX(var(--slide, 20px));
     opacity: 0;
   }
 }

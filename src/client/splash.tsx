@@ -1,7 +1,7 @@
 import './index.css';
 
 import { requestExpandedMode } from '@devvit/web/client';
-import { StrictMode, useEffect, useRef, useState } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MAX_ROUND_SCORE } from '../shared/constants';
 import { SPLASH_LINE } from '../shared/onboarding';
@@ -56,13 +56,13 @@ const SplashMap = () => {
     w: window.innerWidth,
     h: window.innerHeight * 0.55,
   }));
-  useEffect(() => {
+  // Before the first paint, so the still (reduced-motion) picture never
+  // flashes at a guessed size. clientWidth/Height leave out the frame border,
+  // which the map does not fill.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => {
-      const r = el.getBoundingClientRect();
-      setFrame({ w: r.width, h: r.height });
-    };
+    const measure = () => setFrame({ w: el.clientWidth, h: el.clientHeight });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -116,7 +116,10 @@ const SplashMap = () => {
     set('--arc-1', mid(one, two));
     set('--hop-2', at(two));
     set('--arc-2', mid(two, PIN_AT));
-  }, [x, y, lift]);
+    // The drop-in and the badge's exit, in screen pixels like the rest.
+    set('--drop', `${-90 * u}px`);
+    set('--slide', `${16 * u}px`);
+  }, [x, y, lift, u]);
 
   return (
     <svg

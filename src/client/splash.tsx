@@ -1,7 +1,13 @@
 import './index.css';
 
 import { requestExpandedMode } from '@devvit/web/client';
-import { StrictMode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  StrictMode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import type { SplashResponse } from '../shared/api';
 import { MAX_ROUND_SCORE } from '../shared/constants';
@@ -9,8 +15,13 @@ import { countdown, dayIdFor, msToNextDay } from '../shared/day';
 import { dayNumber } from '../shared/post-title';
 import { api } from './api';
 import { SPLASH_LINES } from '../shared/onboarding';
-import type { Box } from '../shared/labels';
-import { splashScene } from '../shared/splash';
+import {
+  markBoxes,
+  NAMES_MIN_PPU,
+  PIN_PX,
+  PIN_UNITS,
+  splashScene,
+} from '../shared/splash';
 import { ContinentNames, SeaPattern } from './components/MapArt';
 import { Pin, PinGradients } from './components/Pin';
 import { CONTINENTS, COUNTRIES, PATH_OF } from './map-data';
@@ -30,13 +41,8 @@ const HIT = PATH_OF.get(PIN_AT.sub);
 const SCORE = `+${MAX_ROUND_SCORE.toLocaleString('en-US')}`;
 
 // Sizes on screen, the same on every device (the map itself zooms to fill
-// whatever frame the feed gives it).
-/** The pin, tip to top, in screen pixels. */
-const PIN_PX = 44;
-/** The pin's height in its own units (Pin.tsx: tip to the top of the head). */
-const PIN_UNITS = 31.5;
-/** The score badge's height in screen pixels. */
-const BADGE_PX = 26;
+// whatever frame the feed gives it); the pin and badge sizes are in
+// shared/splash.ts, where the tests check they cover no name.
 /** How far the pin lifts between two spots, in screen pixels. */
 const LIFT_PX = 28;
 /** The ripple's radius when it starts to grow, in screen pixels. */
@@ -77,35 +83,10 @@ const SplashMap = () => {
   const u = 1 / ppu; // one screen pixel in map units
   const pinU = (PIN_PX / PIN_UNITS) * u;
   const { x, y } = PIN_AT;
-  const ballY = y - 21 * pinU; // the middle of the pin's head
-  const badgeH = BADGE_PX * u;
-  const badgeW = badgeH * 3.3;
-  const badgeX = x + 8 * pinU;
+  // Beside the pin's head, where the tests check it covers no name.
+  const [, badge = { x0: x, y0: y, x1: x, y1: y }] = markBoxes(PIN_AT, ppu);
+  const badgeH = badge.y1 - badge.y0;
   const lift = LIFT_PX * u;
-  // What the frame shows of the map ("slice" crops the longer side), less a
-  // small inset, and where the landed pin and its badge sit.
-  const seenW = frame.w * u;
-  const seenH = frame.h * u;
-  const inset = 4 * u;
-  const seen = {
-    x0: VIEW.x + (VIEW.w - seenW) / 2 + inset,
-    y0: VIEW.y + (VIEW.h - seenH) / 2 + inset,
-    x1: VIEW.x + (VIEW.w + seenW) / 2 - inset,
-    y1: VIEW.y + (VIEW.h + seenH) / 2 - inset,
-  };
-  const marks = {
-    x0: x - 12 * pinU,
-    y0: y - PIN_UNITS * pinU - 4 * u,
-    x1: badgeX + badgeW + 4 * u,
-    y1: y + 4 * u,
-  };
-  /** A name shows only if the frame shows all of it and the pin leaves it clear. */
-  const keep = (b: Box) =>
-    b.x0 >= seen.x0 &&
-    b.y0 >= seen.y0 &&
-    b.x1 <= seen.x1 &&
-    b.y1 <= seen.y1 &&
-    (b.x1 < marks.x0 || b.x0 > marks.x1 || b.y1 < marks.y0 || b.y0 > marks.y1);
 
   // The hunt keyframes in index.css read the path from these properties:
   // each spot the pin tries, and the top of each arc between them.
@@ -163,24 +144,23 @@ const SplashMap = () => {
       ))}
       {HIT && <path className="country-truth splash-hit" d={HIT} />}
       <g className="splash-names">
-        <ContinentNames k={1} ppu={ppu} keep={keep} />
+        {ppu >= NAMES_MIN_PPU && <ContinentNames k={1} ppu={ppu} />}
       </g>
       <circle className="splash-ripple" cx={x} cy={y} r={RIPPLE_PX * u} />
       <g className="splash-hunt">
         <Pin at={{ x, y }} u={pinU} tone="truth" />
       </g>
       <g className="splash-score">
-        {/* Beside the pin's head, not above it, so a short feed frame keeps it. */}
         <rect
-          x={badgeX}
-          y={ballY - badgeH / 2}
-          width={badgeW}
+          x={badge.x0}
+          y={badge.y0}
+          width={badge.x1 - badge.x0}
           height={badgeH}
           rx={badgeH / 2}
         />
         <text
-          x={badgeX + badgeW / 2}
-          y={ballY}
+          x={(badge.x0 + badge.x1) / 2}
+          y={(badge.y0 + badge.y1) / 2}
           fontSize={badgeH * 0.62}
           textAnchor="middle"
           dominantBaseline="central"

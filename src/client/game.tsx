@@ -16,10 +16,10 @@ import { bandFor } from '../shared/share';
 import { postUrl } from '../shared/post-link';
 import { FIRST_PIN_HINT, showFirstPinHint } from '../shared/onboarding';
 import { api, ApiError } from './api';
-import { crowdLine, isFirstPlayer } from '../shared/crowd';
 import { AtlasMap } from './components/AtlasMap';
 import { ResultCard } from './components/ResultCard';
-import { EmptyCrowd, ErrorState, Loading } from './components/States';
+import { ErrorState, Loading } from './components/States';
+import { RulesButton } from './components/Rules';
 
 type View =
   | { kind: 'loading' }
@@ -213,16 +213,7 @@ export const App = () => {
               {FIRST_PIN_HINT}
             </div>
           )}
-        {/* On the map, not under it: the action row keeps one height all round. */}
-        {view.kind === 'reveal' && (
-          <div className="hint" role="status">
-            {isFirstPlayer(view.crowd.n) ? (
-              <EmptyCrowd />
-            ) : (
-              crowdLine(view.crowd.n)
-            )}
-          </div>
-        )}
+        <RulesButton />
         <AtlasMap
           key={round}
           pin={view.kind === 'play' ? view.pin : null}

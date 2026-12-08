@@ -8,7 +8,7 @@ Every day you get five real Reddit posts from yesterday. For each one, guess whi
 2. **Read the clue.** It is the title of a real post, sometimes with the first lines of its text. The community's name is hidden.
 3. **Tap the map** where you think it was posted. Tap again to move your pin. You can drag to move the map and pinch to zoom.
 4. **Tap Lock pin.** The map flies to the community it really came from, and you see your score.
-5. **See the crowd.** A blue haze on the map shows where other players put their pins; the pill at the top says how many.
+5. **See the crowd.** Small blue dots on the map show where other players put their pins. No dots means you're the first to play that round.
 6. Tap **Next post** and do it again, five times in all. After the fifth, tap **See result**.
 
 ## The map
@@ -44,13 +44,13 @@ Finish all five rounds on consecutive days (by UTC date) to grow your streak. Mi
 
 ## When is the next map?
 
-A new map starts every day at **00:00 UTC** (01:00 in Central Europe in winter). Everyone in the world plays the same five posts that day, so ranks and the crowd heatmap are fair.
+A new map starts every day at **00:00 UTC** (01:00 in Central Europe in winter). The result card counts down to it. Everyone in the world plays the same five posts that day, so ranks and the crowd heatmap are fair.
 
 ## Questions
 
 **Can I play yesterday's map?** No. Every post opens today's map.
 
-**Why did I get "Nobody else has played this round yet"?** You're the first to play that round today, so there is no crowd to show. Come back later and others' pins will be there.
+**Where are the rules?** Tap the **?** in the map's corner at any time.
 
 **What is a "Sample clue"?** A made-up clue used for testing. A real day shows it only if every source of real posts has failed.
 

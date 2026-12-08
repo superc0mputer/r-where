@@ -64,16 +64,19 @@ export type ContinentLabel = { size: number; lines: string[] };
 /**
  * Continent name in map units: CONTINENT_PX on screen, shrunk (down to
  * CONTINENT_MIN_PX) or wrapped onto two lines so it spans no more than its
- * land plus a little sea.
+ * own land: then no two continent names overlap, and every one can show.
  */
 export const continentLabel = (
   text: string,
   box: Box,
   ppu: number,
   k: number,
+  /** Where the name is centred; it must stay inside the land on both sides. */
+  at = (box.x0 + box.x1) / 2,
 ): ContinentLabel => {
   const scale = ppu * k;
-  const room = (box.x1 - box.x0) * 1.2 * scale;
+  // Within its own land, so continent names never overlap and all of them show.
+  const room = 2 * Math.min(at - box.x0, box.x1 - at) * scale;
   const pxFor = (lines: string[]) =>
     room / (Math.max(...lines.map((l) => l.length)) * GLYPH);
   const one = [text];
@@ -115,3 +118,38 @@ export const placeLabels = (boxes: LabelBox[], pad = 0): Set<string> => {
 /** Width of a one-line label in map units. */
 export const labelWidth = (text: string, size: number): number =>
   text.length * GLYPH * size;
+
+export type SizedLabel = { x: number; y: number; size: number; lines: string[] };
+
+/** Two-line continent names can still touch where lands interlock. */
+const overlaps = (a: SizedLabel, b: SizedLabel): boolean =>
+  Math.abs(a.x - b.x) <
+    labelHalfWidth(a.lines, a.size) + labelHalfWidth(b.lines, b.size) &&
+  Math.abs(a.y - b.y) * 2 <
+    a.size * 1.1 * a.lines.length + b.size * 1.1 * b.lines.length;
+
+/**
+ * Shrinks names that touch, a step at a time, until none do: every continent
+ * name stays on the map instead of one being dropped (#52). Sizes are map
+ * units; `minSize` is the floor.
+ */
+export const shrinkApart = <T extends SizedLabel>(
+  labels: T[],
+  minSize: number,
+): T[] => {
+  const out = labels.map((l) => ({ ...l }));
+  for (let pass = 0; pass < 12; pass++) {
+    let moved = false;
+    for (let i = 0; i < out.length; i++)
+      for (let j = i + 1; j < out.length; j++) {
+        const a = out[i];
+        const b = out[j];
+        if (!a || !b || !overlaps(a, b)) continue;
+        a.size = Math.max(minSize, a.size * 0.9);
+        b.size = Math.max(minSize, b.size * 0.9);
+        moved = true;
+      }
+    if (!moved) break;
+  }
+  return out;
+};

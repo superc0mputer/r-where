@@ -269,7 +269,8 @@ button.post-open:focus-visible {
   box-shadow: 0 3px 10px rgba(11, 61, 128, 0.35);
   /* One line when it fits, wraps inside the map when it doesn't. */
   width: max-content;
-  max-width: calc(100% - 16px);
+  /* Clear of the "?" in the corner. */
+  max-width: calc(100% - 104px);
   text-align: center;
 }
 .map {
@@ -404,9 +405,84 @@ button.post-open:focus-visible {
   stroke-linecap: round;
   opacity: 0.6;
 }
-.crowd-heat {
-  fill: url(#crowd-heat);
+.crowd circle {
+  fill: var(--primary);
+  fill-opacity: 0.75;
+  stroke: var(--white);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
   pointer-events: none;
+}
+
+/* The "?" in the map's corner, and the rules it opens. */
+button.help {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  font: 800 19px var(--font-display);
+  color: var(--ghost-text);
+  text-shadow: none;
+  background: linear-gradient(180deg, var(--ghost-1), var(--ghost-2));
+  box-shadow:
+    inset 0 2px 0 var(--ghost-1),
+    0 3px 0 var(--ghost-edge),
+    0 4px 10px var(--lift);
+}
+/* A 44 px target round the 34 px circle. */
+button.help::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+button.help:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 var(--ghost-1),
+    0 1px 0 var(--ghost-edge);
+}
+.rules-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(11, 61, 128, 0.55);
+}
+.rules {
+  width: min(100%, 360px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px 20px;
+  animation: pin-drop 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.rules h2 {
+  color: var(--ink);
+  text-shadow: none;
+}
+.rules ol {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.rules li::marker {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--accent-text);
+}
+.next-map strong {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Action row: status on the sky left, one chunky button right. */

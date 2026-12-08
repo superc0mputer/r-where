@@ -1,7 +1,6 @@
-import { FIRST_PLAYER_LINE } from '../../shared/crowd';
 import { Pin, PinGradients } from './Pin';
 
-/** The only loading, error and empty components (DESIGN.md: one each). */
+/** The only loading and error components (DESIGN.md: one each). */
 
 export const Loading = ({ label }: { label: string }) => (
   <div className="screen center" role="status" aria-live="polite">
@@ -32,7 +31,3 @@ export const ErrorState = ({
     </div>
   </div>
 );
-
-/** Shown when nobody else has pinned this round yet. Plain text: it sits in
- * the map's crowd pill and takes the pill's colour. */
-export const EmptyCrowd = () => <>{FIRST_PLAYER_LINE}</>;

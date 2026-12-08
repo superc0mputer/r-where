@@ -11,11 +11,13 @@ import {
 import {
   MIN_LABEL_PX,
   continentLabel,
+  labelHalfWidth,
   continentOpacity,
   countryLabelSize,
   labelWidth,
   showsContinentNames,
   placeLabels,
+  shrinkApart,
 } from '../src/shared/labels';
 import { MAX_ROUND_SCORE } from '../src/shared/constants';
 import { scorePin, subUnder } from '../src/shared/scoring';
@@ -186,4 +188,28 @@ void test('a pin in a neighbouring country never scores full points', () => {
             `${truth.sub} at ${dx},${dy}`,
           );
       }
+});
+
+void test('labels: at the whole map every continent name shows and none overlap (#52)', () => {
+  const { continents } = atlasShapes();
+  for (const ppu of [0.3, 0.35, 0.5, 0.9, 1.4]) {
+    const sized = shrinkApart(
+      ATLAS.regions.map((r) => {
+        const box = continents.get(r.id);
+        assert.ok(box, r.id);
+        const { size, lines } = continentLabel(r.name, box.box, ppu, 1, r.x);
+        return { x: r.x, y: r.y, size, lines };
+      }),
+      8 / ppu,
+    );
+    const boxes = sized.map((l, i) => ({
+      id: String(i),
+      x: l.x,
+      y: l.y,
+      w: labelHalfWidth(l.lines, l.size) * 2,
+      h: l.size * 1.1 * l.lines.length,
+    }));
+    assert.equal(placeLabels(boxes).size, ATLAS.regions.length, `ppu ${ppu}`);
+    assert.ok(sized.every((l) => l.size * ppu >= 8), `readable at ppu ${ppu}`);
+  }
 });

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { navigateTo, showToast } from '@devvit/web/client';
 import type { ResultResponse } from '../../shared/api';
 import {
   COMMENT_FAILED,
   commentRefused,
+  headlineFor,
   inOrder,
   roundShare,
   streakLine,
@@ -11,6 +12,7 @@ import {
 } from '../../shared/result';
 import type { CommentState } from '../../shared/result';
 import { bandFor } from '../../shared/share';
+import { countdown, msToNextDay } from '../../shared/day';
 import { api, ApiError } from '../api';
 import { Pin, PinGradients } from './Pin';
 
@@ -25,14 +27,19 @@ const buttonLabel = (c: CommentState): string =>
         ? 'Try again'
         : 'Comment my result';
 
-const statusLine = (c: CommentState): string | null =>
-  c.kind === 'posted'
-    ? c.again
-      ? 'You already posted today’s result.'
-      : 'Posted under today’s post.'
-    : c.kind === 'failed'
-      ? c.message
-      : null;
+/** A live countdown to the next map (00:00 UTC). */
+const NextMap = () => {
+  const [left, setLeft] = useState(() => msToNextDay(new Date()));
+  useEffect(() => {
+    const t = setInterval(() => setLeft(msToNextDay(new Date())), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <p className="small muted next-map" role="timer" aria-live="off">
+      Next map in <strong>{countdown(left)}</strong>
+    </p>
+  );
+};
 
 /**
  * The end of the day: total, rank and streak, one row per round, then the two
@@ -59,7 +66,6 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
     }
   };
 
-  const status = statusLine(comment);
   const canPost =
     comment.kind === 'idle' || (comment.kind === 'failed' && comment.retry);
 
@@ -71,7 +77,7 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
         </defs>
         <Pin at={{ x: 0, y: 0 }} u={1} tone="truth" />
       </svg>
-      <h1>Today’s map is done</h1>
+      <h1>{headlineFor(r.total, r.maxTotal)}</h1>
       <div className="card score-card">
         <div className="score">
           {fmt(r.total)} <span className="of">/ {fmt(r.maxTotal)}</span>
@@ -118,12 +124,14 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
           {buttonLabel(comment)}
         </button>
       </div>
-      <p
-        className={`small ${comment.kind === 'failed' ? 'error' : 'muted'}`}
-        role="status"
-      >
-        {status ?? 'A new map comes at 00:00 UTC.'}
-      </p>
+      {/* The button already says Posted; only a failure needs words here. */}
+      {comment.kind === 'failed' ? (
+        <p className="small error" role="status">
+          {comment.message}
+        </p>
+      ) : (
+        <NextMap />
+      )}
     </div>
   );
 };

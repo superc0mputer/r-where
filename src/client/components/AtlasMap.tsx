@@ -24,6 +24,7 @@ import {
   labelHalfWidth,
   labelWidth,
   placeLabels,
+  shrinkApart,
 } from '../../shared/labels';
 import {
   REVEAL_END,
@@ -102,41 +103,35 @@ const LAND = (
  */
 const labelLayer = (k: number, ppu: number, truthSub: string | undefined) => {
   const u = 1 / (k * ppu); // one screen pixel in map units at this zoom
-  // Labels: continents first, then countries biggest first; drop overlaps.
   const fade = continentOpacity(k);
   // One level at a time: continent names zoomed out, country names zoomed in.
   const continents = showsContinentNames(k);
-  const continentLabels =
-    continents
-      ? CONTINENTS.map(({ r, box }) => {
-          const { size, lines } = continentLabel(r.name, box, ppu, k);
+  const continentLabels = continents
+    ? shrinkApart(
+        CONTINENTS.map(({ r, box }) => {
+          const { size, lines } = continentLabel(r.name, box, ppu, k, r.x);
           const half = labelHalfWidth(lines, size) + 4 * u;
           const x = Math.min(MAP_W - half, Math.max(half, r.x));
-          return { r, size, lines, x, half };
-        })
-      : [];
+          return { r, size, lines, x, y: r.y };
+        }),
+        8 * u,
+      )
+    : [];
   const countryLabels = COUNTRIES_BY_SIZE.flatMap(({ s, box }) => {
     if (continents || truthSub === s.sub) return [];
     const size = countryLabelSize(`r/${s.sub}`, box, ppu, k);
     return size ? [{ s, size }] : [];
   });
+  // Continent names each fit their own land, so all of them show. Country
+  // names may collide: biggest first, overlaps dropped.
   const shownLabels = placeLabels(
-    [
-      ...continentLabels.map((c) => ({
-        id: c.r.id,
-        x: c.x,
-        y: c.r.y,
-        w: c.half * 2,
-        h: c.size * 1.1 * c.lines.length,
-      })),
-      ...countryLabels.map((c) => ({
-        id: `r/${c.s.sub}`,
-        x: c.s.x,
-        y: c.s.y,
-        w: labelWidth(`r/${c.s.sub}`, c.size),
-        h: c.size,
-      })),
-    ],
+    countryLabels.map((c) => ({
+      id: `r/${c.s.sub}`,
+      x: c.s.x,
+      y: c.s.y,
+      w: labelWidth(`r/${c.s.sub}`, c.size),
+      h: c.size,
+    })),
     3 * u,
   );
   return (
@@ -158,7 +153,6 @@ const labelLayer = (k: number, ppu: number, truthSub: string | undefined) => {
           ),
       )}
       {continentLabels.map(({ r, size, lines, x }) => {
-        if (!shownLabels.has(r.id)) return null;
         const y0 = r.y - ((lines.length - 1) * size * 1.1) / 2;
         return (
           <text
@@ -201,12 +195,11 @@ const prefersReducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
- * Crowd heatmap: each pin is a soft blob of fixed screen size (DESIGN.md: marks
- * keep their size on screen); where blobs overlap their alpha adds up, so the
- * shade shows density. The radial fill is the data, not decoration, and is far
- * cheaper on phones than blurring the whole map with an SVG filter.
+ * Other players' pins: small blue dots with a white rim, like the ball of a
+ * pin, at a fixed screen size (DESIGN.md: marks keep their size on screen).
+ * Where many land, the dots pile up, so a crowd still reads as a cluster.
  */
-const HEAT_PX = 18;
+const CROWD_PX = 4.5;
 
 /** Wheel delta in pixels, whatever unit the browser reports. */
 const wheelPx = (e: WheelEvent) =>
@@ -498,13 +491,6 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
       onLostPointerCapture={onLost}
     >
       <defs>
-        <radialGradient id="crowd-heat">
-          <stop offset="0" style={{ stopColor: 'var(--crowd)' }} />
-          <stop
-            offset="1"
-            style={{ stopColor: 'var(--crowd)', stopOpacity: 0 }}
-          />
-        </radialGradient>
         <PinGradients />
         {/* The icon's hexagons, faint on the sea, so open water looks drawn. */}
         <pattern
@@ -522,9 +508,9 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
         <path className="country-picked" d={PATH_OF.get(here.sub) ?? ''} />
       )}
       {heat && frame.crowd > 0 && (
-        <g className="crowd-heat" opacity={frame.crowd} aria-hidden="true">
+        <g className="crowd" opacity={frame.crowd} aria-hidden="true">
           {heat.map((p, i) => (
-            <circle key={i} cx={p.x} cy={p.y} r={HEAT_PX * u} />
+            <circle key={i} cx={p.x} cy={p.y} r={CROWD_PX * u} />
           ))}
         </g>
       )}

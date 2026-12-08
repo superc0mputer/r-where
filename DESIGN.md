@@ -6,7 +6,7 @@ Reference look: the app icon and the Devpost thumbnail, not a generic map app. A
 | `--primary` / `--on-primary` | #1360c4 / #fff | yours: the country you pinned, the day's total on the result card |
 | `--accent` / `--accent-wash` | #ff5a14 (icon pin orange) / 28% | the signature element only: the true country and its outline (and the one pin on the feed splash, #39) |
 | `--accent-text` | #c2410c light, #ff6a2a dark | the true country's name on the map: same orange family, dark enough for 4.5:1 text contrast (#49) |
-| `--crowd` | primary at 30% | other players' pins |
+| `--crowd` | primary at 30% | (unused since #52: other players' pins are `--primary` dots with a white rim) |
 | `--ink` / `--muted` / `--border` | #0b2545 / #4a6788 / #cfe3f5 | text / secondary / lines |
 | `--canvas` / `--paper` | #eef7ff / #fff | page / cards |
 | `--sea` / `--sea-light` / `--coast` / `--shore` / `--land` | #bfe6ff / #e2f5ff / #9ed5fb / #4c9fdc / #fff | open water (lighter in the middle, with a faint hexagon grid in `--coast`) / shallow water / coastline / base of every country shade and country borders |
@@ -33,7 +33,7 @@ Shape: 16 px radius and a 3 px `--frame` border (white, blue-grey in dark mode) 
 Gloss: only the sky, the sea, buttons, pins and the clue's avatar carry gradients. Text on the sky is white with a navy shadow (19 px bold or more) or sits on a navy pill; button text is 19 px at weight 800. A disabled button is frosted glass on the sky, never a faded orange.
 Motion: feedback only (a pin drops, a score's hexagon pops, the current pip pulses, the loading pin bobs, a pressed button sinks). One exception, the feed splash: a CSS-only attract loop on the game's own map (tiles pop in, the pin tries two spots and lands with a ripple and +5,000, the rays turn, a shine crosses the button), since it is what makes people open the game. All of it stops under `prefers-reduced-motion`, leaving the landed pin as a still picture.
 Never: glow, emoji in UI chrome, text in capitals, marketing words, a hint at the hidden community's name length. (Emoji are allowed in the shareable result comment, which is user content.)
-Every screen starts with a title or the round HUD (wordmark and one hexagon per round, coloured by band once played) and shows data; loading, error and empty (first player) states each have one component.
+Every screen starts with a title or the round HUD (wordmark and one hexagon per round, coloured by band once played) and shows data; loading and error states each have one component. No dots after a guess means nobody else has played that round. The rules live behind a ? in the map's top-right corner, never as text on the map; the only words on the map are the first round's "Tap where this was posted".
 Mid-round, show only the clue, the map and one action. No option lists, ever (one rule).
 Must fit the viewport on a phone without page scroll during a round.
 The demo path (splash → 5 rounds → result) looks finished before any other page.

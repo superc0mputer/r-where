@@ -60,14 +60,8 @@ void test('previousDayId crosses month boundaries', () => {
 });
 
 void test('first player: the crowd count includes your own pin', async () => {
-  const { crowdLine, isFirstPlayer, FIRST_PLAYER_LINE } = await import(
-    '../src/shared/crowd'
-  );
+  const { isFirstPlayer } = await import('../src/shared/crowd');
   assert.equal(isFirstPlayer(1), true);
-  // The pill counts the others, not you, and says what the haze is.
-  assert.equal(crowdLine(1), FIRST_PLAYER_LINE);
-  assert.equal(crowdLine(2), 'Blue haze: where 1 other player pinned');
-  assert.equal(crowdLine(5), 'Blue haze: where 4 other players pinned');
   assert.equal(isFirstPlayer(0), true);
   assert.equal(isFirstPlayer(2), false);
 });
@@ -141,4 +135,21 @@ void test('camera: fitPoints shows both the pin and the truth', () => {
   }
   assert.ok(c.k > 1 && c.k <= 3);
   assert.deepEqual(fitPoints({ x: 0, y: 0 }, { x: 1000, y: 700 }), WHOLE_MAP);
+});
+
+void test('next map countdown: time to 00:00 UTC as h:mm:ss', async () => {
+  const { countdown, msToNextDay } = await import('../src/shared/day');
+  assert.equal(msToNextDay(new Date('2026-12-08T20:18:53Z')), (3 * 3600 + 41 * 60 + 7) * 1000);
+  assert.equal(msToNextDay(new Date('2026-12-31T23:59:59Z')), 1000);
+  assert.equal(countdown((3 * 3600 + 41 * 60 + 7) * 1000 + 500), '3:41:07');
+  assert.equal(countdown(0), '0:00:00');
+  assert.equal(countdown(-5), '0:00:00');
+});
+
+void test('result headline follows the share of the day\'s points', async () => {
+  const { headlineFor } = await import('../src/shared/result');
+  assert.equal(headlineFor(21000, 25000), 'Spot on today!');
+  assert.equal(headlineFor(16000, 25000), 'Sharp mapping!');
+  assert.equal(headlineFor(10000, 25000), 'Nicely pinned!');
+  assert.equal(headlineFor(2000, 25000), 'Tough map today!');
 });

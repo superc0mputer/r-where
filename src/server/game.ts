@@ -117,7 +117,13 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
     user: string,
   ): Promise<GuessResult[]> => {
     const raw = await store.get(k.results(dayId, user));
-    return raw ? (JSON.parse(raw) as GuessResult[]) : [];
+    // Results saved before ADR 0008 have no permalink: read them as null.
+    return raw
+      ? (JSON.parse(raw) as GuessResult[]).map((g) => ({
+          ...g,
+          permalink: g.permalink ?? null,
+        }))
+      : [];
   };
 
   const getStreak = async (user: string): Promise<number> => {
@@ -206,6 +212,7 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
         nearest: subUnder(pin).sub,
         distance: Math.round(dist),
         score: scorePin(pin, truth),
+        permalink: clue.permalink,
       };
       const next = [...results, result];
       await store.set(k.results(dayId, user), JSON.stringify(next));

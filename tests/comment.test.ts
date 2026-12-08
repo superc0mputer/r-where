@@ -142,6 +142,7 @@ void test('share text: squares by score, singular streak, no commas in flair', (
       truth: { sub: 'Plumbing', region: 'home', x: 0, y: 0 },
       nearest: 'Plumbing',
       distance: 0,
+      permalink: null,
     })),
   };
   assert.equal(

@@ -167,6 +167,45 @@ h2 {
 .post-head .chip {
   margin-left: auto;
 }
+.post-sub.revealed {
+  color: var(--accent-text);
+  letter-spacing: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A small link that still gives a 44 px target: padding grows the hit area,
+   negative margins keep the row's height. */
+button.post-open {
+  all: unset;
+  margin: -12px -8px -12px auto;
+  padding: 12px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font: 700 13px var(--font);
+  color: var(--primary);
+  cursor: pointer;
+}
+.post-head .chip + button.post-open {
+  margin-left: 0;
+}
+button.post-open svg {
+  width: 7px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button.post-open:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
 .clue-title {
   font-size: 19px;
   font-weight: 650;
@@ -191,6 +230,7 @@ h2 {
   padding: 1px 8px;
   border-radius: 999px;
   color: var(--on-sparkle);
+  white-space: nowrap;
 }
 
 /* The map: a framed window onto the atlas. */

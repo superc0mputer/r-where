@@ -2,6 +2,7 @@ import './index.css';
 
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { navigateTo } from '@devvit/web/client';
 import type {
   CrowdView,
   DayResponse,
@@ -52,6 +53,10 @@ const PinnedIn = ({ pin }: { pin: Point }) => {
 };
 
 const fmt = (n: number) => n.toLocaleString('en-US');
+
+/** A Reddit permalink ("/r/…/comments/…") as a full post URL. */
+const postUrl = (permalink: string): string =>
+  permalink.startsWith('http') ? permalink : `https://www.reddit.com${permalink}`;
 
 /** One hexagon per round: played rounds take their score's band, the current
  * one pulses, the rest wait. */
@@ -123,6 +128,7 @@ export const App = () => {
   if (view.kind === 'done') return <ResultCard result={view.result} />;
 
   const { day, round } = view;
+  const revealed = view.kind === 'reveal' ? view.result : null;
   const clue = day.rounds[round];
   if (!clue) return <ErrorState message={`Missing round ${round + 1}.`} />;
 
@@ -176,13 +182,29 @@ export const App = () => {
             hints at the name's length. */}
         <div className="post-head">
           <span className="post-avatar" aria-hidden="true">
-            ?
+            {revealed ? 'r/' : '?'}
           </span>
-          <span className="post-sub" role="img" aria-label="Community hidden">
-            r/ ? ? ?
-          </span>
-          <span>{day.dayId}</span>
+          {revealed ? (
+            <span className="post-sub revealed">r/{revealed.truth.sub}</span>
+          ) : (
+            <span className="post-sub" role="img" aria-label="Community hidden">
+              r/ ? ? ?
+            </span>
+          )}
+          {!revealed && <span>{day.dayId}</span>}
           {clue.mode === 'fake' && <span className="chip">Sample clue</span>}
+          {/* After the guess: the real post on Reddit (ADR 0008). */}
+          {revealed?.permalink && (
+            <button
+              className="post-open"
+              onClick={() => navigateTo(postUrl(revealed.permalink ?? ''))}
+            >
+              Open post
+              <svg viewBox="0 0 8 12" aria-hidden="true">
+                <path d="M2 2l4 4-4 4" />
+              </svg>
+            </button>
+          )}
         </div>
         <div className="clue-title">{clue.title}</div>
         {clue.body && <div className="clue-body">{clue.body}</div>}

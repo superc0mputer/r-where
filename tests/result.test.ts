@@ -19,6 +19,7 @@ const round = (n: number, sub: string, score: number): GuessResult => ({
   nearest: sub,
   distance: 0,
   score,
+  permalink: null,
 });
 
 void test('result card: rounds in play order, best round wins ties early', () => {

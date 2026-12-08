@@ -47,6 +47,8 @@ make preview   # http://localhost:5174 with sample clues, no Reddit account need
 
 The app stays private during the hackathon. Don't submit it for publishing.
 
+`make deploy` also uploads README.md, which becomes the app's page on developers.reddit.com. That page renders plain Markdown only: no HTML tags, no Mermaid, and no repo-relative paths. Keep README.md in plain Markdown with absolute GitHub URLs for links and images. Its images load only while the repo is public.
+
 ## Changing the API
 
 The client and server only talk through `src/shared/api.ts`, with one example per call in `src/shared/examples.ts`. A change there needs a decision record in `docs/adr/` and the architect's OK. See [contracts/README.md](../contracts/README.md).

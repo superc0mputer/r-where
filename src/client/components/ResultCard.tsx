@@ -1,17 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { navigateTo, showToast } from '@devvit/web/client';
 import type { ResultResponse } from '../../shared/api';
 import {
   COMMENT_FAILED,
-  bestRound,
   commentRefused,
+  headlineFor,
   inOrder,
   roundShare,
   streakLine,
   subUrl,
 } from '../../shared/result';
 import type { CommentState } from '../../shared/result';
+import { bandFor } from '../../shared/share';
+import { countdown, msToNextDay } from '../../shared/day';
 import { api, ApiError } from '../api';
+import { Pin, PinGradients } from './Pin';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -24,14 +27,31 @@ const buttonLabel = (c: CommentState): string =>
         ? 'Try again'
         : 'Comment my result';
 
-const statusLine = (c: CommentState): string | null =>
-  c.kind === 'posted'
-    ? c.again
-      ? 'You already posted today’s result.'
-      : 'Posted under today’s post.'
-    : c.kind === 'failed'
-      ? c.message
-      : null;
+/** A live countdown to the next map (00:00 UTC). */
+const NextMap = () => {
+  // Fixed once: after midnight the card says a new map is ready instead of wrapping to 24:00:00.
+  const [deadline] = useState(() => Date.now() + msToNextDay(new Date()));
+  const [now, setNow] = useState(() => Date.now());
+  const left = deadline - now;
+  const ready = left <= 0;
+  useEffect(() => {
+    if (ready) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [ready]);
+  if (ready) {
+    return (
+      <p className="small muted next-map" role="status">
+        A new map is ready. Reopen the post to play.
+      </p>
+    );
+  }
+  return (
+    <p className="small muted next-map" role="timer" aria-live="off">
+      Next map in <strong>{countdown(left)}</strong>
+    </p>
+  );
+};
 
 /**
  * The end of the day: total, rank and streak, one row per round, then the two
@@ -42,7 +62,6 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
     r.commented ? { kind: 'posted', again: true } : { kind: 'idle' },
   );
   const rounds = inOrder(r.results);
-  const best = bestRound(r.results);
 
   const post = async () => {
     setComment({ kind: 'posting' });
@@ -59,31 +78,51 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
     }
   };
 
-  const status = statusLine(comment);
   const canPost =
     comment.kind === 'idle' || (comment.kind === 'failed' && comment.retry);
 
   return (
     <div className="screen result">
-      <h1>Today’s map is done</h1>
-      <div className="card">
+      <svg className="result-pin" viewBox="-12 -34 24 36" aria-hidden="true">
+        <defs>
+          <PinGradients />
+        </defs>
+        <Pin at={{ x: 0, y: 0 }} u={1} tone="truth" />
+      </svg>
+      <h1>{headlineFor(r.total, r.maxTotal)}</h1>
+      <div className="card score-card">
         <div className="score">
-          {fmt(r.total)}{' '}
-          <span className="muted small">/ {fmt(r.maxTotal)}</span>
+          {fmt(r.total)} <span className="of">/ {fmt(r.maxTotal)}</span>
         </div>
-        <div className="small muted">
-          Rank {r.rank} of {r.players} · {streakLine(r.streak)}
+        <div className="meta">
+          <span className="badge">
+            Rank {r.rank} of {r.players}
+          </span>
+          <span className="badge streak">{streakLine(r.streak)}</span>
         </div>
       </div>
       <ol className="card strip" aria-label="Your rounds">
         {rounds.map((g) => (
           <li key={g.round}>
-            <span className="strip-n muted">{g.round + 1}</span>
-            <span className="strip-sub">r/{g.truth.sub}</span>
-            <span className="strip-bar" aria-hidden="true">
-              <span style={{ width: `${roundShare(g.score) * 100}%` }} />
-            </span>
-            <span className="strip-score">{fmt(g.score)}</span>
+            {/* Every row opens its community, so any sub you met can be joined. */}
+            <button
+              className="strip-row"
+              aria-label={`Round ${g.round + 1}: r/${g.truth.sub}, ${fmt(g.score)} points. Open r/${g.truth.sub}`}
+              onClick={() => navigateTo(subUrl(g.truth.sub))}
+            >
+              <span className={`pip ${bandFor(g.score)}`}>{g.round + 1}</span>
+              <span className="strip-sub">r/{g.truth.sub}</span>
+              <span className="strip-bar" aria-hidden="true">
+                <span
+                  className={bandFor(g.score)}
+                  style={{ width: `${roundShare(g.score) * 100}%` }}
+                />
+              </span>
+              <span className="strip-score">{fmt(g.score)}</span>
+              <svg className="strip-go" viewBox="0 0 8 12" aria-hidden="true">
+                <path d="M2 2l4 4-4 4" />
+              </svg>
+            </button>
           </li>
         ))}
       </ol>
@@ -95,21 +134,15 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
         >
           {buttonLabel(comment)}
         </button>
-        {best && (
-          <button
-            className="ghost"
-            onClick={() => navigateTo(subUrl(best.truth.sub))}
-          >
-            Join r/{best.truth.sub}
-          </button>
-        )}
       </div>
-      <p
-        className={`small ${comment.kind === 'failed' ? 'error' : 'muted'}`}
-        role="status"
-      >
-        {status ?? 'A new map comes at 00:00 UTC.'}
-      </p>
+      {/* The button already says Posted; only a failure needs words here. */}
+      {comment.kind === 'failed' ? (
+        <p className="small error" role="status">
+          {comment.message}
+        </p>
+      ) : (
+        <NextMap />
+      )}
     </div>
   );
 };

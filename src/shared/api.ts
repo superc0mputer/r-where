@@ -24,6 +24,8 @@ export type GuessResult = {
   nearest: string; // sub closest to the pin
   distance: number; // map units, rounded
   score: number; // 0..MAX_ROUND_SCORE
+  /** The real post's Reddit permalink, only after the guess (ADR 0008); null for sample clues. */
+  permalink: string | null;
 };
 
 export type CrowdView = {

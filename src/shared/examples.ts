@@ -43,6 +43,7 @@ export const exampleGuess = {
     nearest: 'Plumbing',
     distance: 36,
     score: 4176,
+    permalink: '/r/Plumbing/comments/abc123/water_heater_pilot_keeps_going_out/',
   },
   crowd: { n: 12, pins: [{ x: 380, y: 590 }] },
   done: false,

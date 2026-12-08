@@ -1,11 +1,19 @@
 import type { ResultResponse } from './api';
 import { MAX_ROUND_SCORE } from './constants';
 
-/** One square per round: green ≥ 80% of the round's points, yellow ≥ 40%, else red. */
-export const squareFor = (score: number): string => {
+export type Band = 'high' | 'mid' | 'low';
+
+/** A round's band: high ≥ 80% of the round's points, mid ≥ 40%, else low. The
+ * result comment and the game's hexagons use the same bands. */
+export const bandFor = (score: number): Band => {
   const f = score / MAX_ROUND_SCORE;
-  return f >= 0.8 ? '🟩' : f >= 0.4 ? '🟨' : '🟥';
+  return f >= 0.8 ? 'high' : f >= 0.4 ? 'mid' : 'low';
 };
+
+const SQUARE: Record<Band, string> = { high: '🟩', mid: '🟨', low: '🟥' };
+
+/** One square per round: green, yellow or red by band. */
+export const squareFor = (score: number): string => SQUARE[bandFor(score)];
 
 /**
  * The player's result as a Reddit comment. Spoiler-free: scores and squares

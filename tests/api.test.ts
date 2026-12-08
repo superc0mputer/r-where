@@ -4,6 +4,9 @@ import { createApi } from '../src/server/app';
 import { createGame } from '../src/server/game';
 import { memoryStore } from '../src/server/store/memory';
 import { sourcesFor } from '../src/server/sources';
+import { fakeSource } from '../src/server/clues/fake';
+import type { ClueSource } from '../src/server/ports';
+import type { Clue } from '../src/shared/clue';
 import { liveSource, isUsable, toClue } from '../src/server/clues/live';
 import { findSub } from '../src/shared/atlas';
 import type {
@@ -47,6 +50,10 @@ void test('full day loop: day -> 5 guesses -> result, with crowd and rank', asyn
     day.rounds.every((r) => !('sub' in r)),
     'clues must not leak the answer',
   );
+  assert.ok(
+    day.rounds.every((r) => !('permalink' in r)),
+    'clues must not leak the post link before the guess (ADR 0008)',
+  );
 
   for (const u of ['alice', 'bob']) {
     setUser(u);
@@ -58,6 +65,8 @@ void test('full day loop: day -> 5 guesses -> result, with crowd and rank', asyn
       assert.equal(res.status, 200);
       const g = (await res.json()) as GuessResponse;
       assert.deepEqual(keys(g), keys(exampleGuess));
+      assert.deepEqual(keys(g.result), keys(exampleGuess.result));
+      assert.equal(g.result.permalink, null, 'sample clues have no post link');
       assert.equal(g.done, round === 4);
       if (u === 'bob') assert.equal(g.crowd.n, 2);
     }
@@ -147,4 +156,30 @@ void test('live source: filters unusable posts, redacts, falls back to fake when
   const d = await game.ensureDay(DAY);
   assert.equal(d.mode, 'fake');
   assert.ok(d.clues.every((c) => findSub(c.sub)));
+});
+
+void test('post link: real clues send their permalink with the guess, old results read as null (ADR 0008)', async () => {
+  const store = memoryStore();
+  // Sample clues dressed up as live posts, each with its own permalink.
+  const sample = fakeSource();
+  const withLinks: ClueSource = {
+    mode: 'live',
+    candidates: async (d) =>
+      (await sample.candidates(d)).map((c): Clue => ({
+        ...c,
+        mode: 'live',
+        permalink: `/r/${c.sub}/comments/${c.id}/`,
+      })),
+  };
+  const game = createGame(store, [withLinks]);
+  const day = await game.ensureDay(DAY);
+  assert.ok(day.clues[0]?.permalink, 'the test day has real links');
+  const g = await game.guess({ dayId: DAY, round: 0, x: 400, y: 350 }, 'alice');
+  assert.equal(g.result.permalink, day.clues[0]?.permalink ?? null);
+  // A result saved before the field existed comes back with permalink null.
+  const old: Record<string, unknown> = { ...g.result };
+  delete old.permalink;
+  await store.set(`results:${DAY}:bob`, JSON.stringify([old]));
+  const [read] = (await game.day(DAY, 'bob')).me.results;
+  assert.equal(read?.permalink, null);
 });

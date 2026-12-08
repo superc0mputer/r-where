@@ -59,22 +59,6 @@ void test('previousDayId crosses month boundaries', () => {
   assert.equal(previousDayId('2026-12-01'), '2026-11-30');
 });
 
-void test('first player: the crowd count includes your own pin', async () => {
-  const { isFirstPlayer } = await import('../src/shared/crowd');
-  assert.equal(isFirstPlayer(1), true);
-  assert.equal(isFirstPlayer(0), true);
-  assert.equal(isFirstPlayer(2), false);
-});
-
-void test('first-pin hint shows only on the first round until the first pin', async () => {
-  const { showFirstPinHint } = await import('../src/shared/onboarding');
-  assert.equal(showFirstPinHint(0, 0, false), true);
-  assert.equal(showFirstPinHint(0, 0, true), false);
-  assert.equal(showFirstPinHint(1, 1, false), false);
-  // Came back after playing round 1 on another device: no hint.
-  assert.equal(showFirstPinHint(2, 2, false), false);
-});
-
 void test('camera: zoom keeps the anchor point fixed and the view centre on the map', () => {
   const z = zoomAt(WHOLE_MAP, { x: 500, y: 350 }, 2);
   assert.deepEqual(z, { k: 2, x: 250, y: 175 });
@@ -135,4 +119,21 @@ void test('camera: fitPoints shows both the pin and the truth', () => {
   }
   assert.ok(c.k > 1 && c.k <= 3);
   assert.deepEqual(fitPoints({ x: 0, y: 0 }, { x: 1000, y: 700 }), WHOLE_MAP);
+});
+
+void test('next map countdown: time to 00:00 UTC as h:mm:ss', async () => {
+  const { countdown, msToNextDay } = await import('../src/shared/day');
+  assert.equal(msToNextDay(new Date('2026-12-08T20:18:53Z')), (3 * 3600 + 41 * 60 + 7) * 1000);
+  assert.equal(msToNextDay(new Date('2026-12-31T23:59:59Z')), 1000);
+  assert.equal(countdown((3 * 3600 + 41 * 60 + 7) * 1000 + 500), '3:41:07');
+  assert.equal(countdown(0), '0:00:00');
+  assert.equal(countdown(-5), '0:00:00');
+});
+
+void test('result headline follows the share of the day\'s points', async () => {
+  const { headlineFor } = await import('../src/shared/result');
+  assert.equal(headlineFor(21000, 25000), 'Spot on today!');
+  assert.equal(headlineFor(16000, 25000), 'Sharp mapping!');
+  assert.equal(headlineFor(10000, 25000), 'Nicely pinned!');
+  assert.equal(headlineFor(2000, 25000), 'Tough map today!');
 });

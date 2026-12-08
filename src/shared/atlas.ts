@@ -82,6 +82,18 @@ export const atlasShapes = (): Shapes => {
   return shapes;
 };
 
+/** The box round all land, in map units. */
+export const landBox = (): Shape['box'] => {
+  const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (const { box: b } of atlasShapes().continents.values()) {
+    box.x0 = Math.min(box.x0, b.x0);
+    box.y0 = Math.min(box.y0, b.y0);
+    box.x1 = Math.max(box.x1, b.x1);
+    box.y1 = Math.max(box.y1, b.y1);
+  }
+  return box;
+};
+
 /** The country under a point, or undefined over the sea. */
 export const countryAt = (p: Point): AtlasSub | undefined => {
   const { countries } = atlasShapes();

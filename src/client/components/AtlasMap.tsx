@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { CrowdView, GuessResult, Point } from '../../shared/api';
-import { ATLAS, atlasShapes, countryAt } from '../../shared/atlas';
+import { ATLAS, atlasShapes, countryAt, landBox } from '../../shared/atlas';
 import {
   WHOLE_MAP,
   easeInOut,
   flyStep,
   gestureStep,
+  homeView,
   revealView,
   screenToMap,
   settleView,
@@ -18,10 +19,12 @@ import { pathOf } from '../../shared/hexgrid';
 import {
   continentLabel,
   continentOpacity,
+  showsContinentNames,
   countryLabelSize,
   labelHalfWidth,
   labelWidth,
   placeLabels,
+  shrinkApart,
 } from '../../shared/labels';
 import {
   REVEAL_END,
@@ -30,6 +33,8 @@ import {
   revealFrame,
 } from '../../shared/reveal';
 import type { RevealFrame } from '../../shared/reveal';
+import { Pin, PinGradients } from './Pin';
+import { countryFill } from '../shade';
 
 type Props = {
   pin: Point | null;
@@ -37,9 +42,6 @@ type Props = {
   crowd: CrowdView | null;
   onPin?: (p: Point) => void;
 };
-
-/** Share of the continent colour in each shade; the rest is plain land. */
-const SHADES = [64, 44, 80, 34, 72, 54];
 
 // Outlines never change, so build their path data once.
 const { countries, continents } = atlasShapes();
@@ -49,7 +51,7 @@ const COUNTRIES = ATLAS.subs.map((s) => {
     s,
     d: shape ? pathOf(shape.rings) : '',
     box: shape?.box ?? { x0: s.x, y0: s.y, x1: s.x, y1: s.y },
-    fill: `color-mix(in oklab, var(--hue-${s.region}) ${SHADES[s.shade % SHADES.length] ?? 50}%, var(--land))`,
+    fill: countryFill(s.region, s.shade),
   };
 });
 const CONTINENTS = ATLAS.regions.map((r) => {
@@ -63,6 +65,24 @@ const CONTINENTS = ATLAS.regions.map((r) => {
 const PATH_OF = new Map(COUNTRIES.map((c) => [c.s.sub, c.d]));
 const COUNTRIES_BY_SIZE = [...COUNTRIES].sort(
   (a, b) => b.s.members - a.s.members,
+);
+const LAND_BOX = landBox();
+/** Continent names shrink to fit beside each other, but never below this on screen. */
+const CONTINENT_MIN_PX = 10;
+// One tile of a flat-top honeycomb, HEX map units per side.
+const HEX = 14;
+const HEX_H = (HEX * Math.sqrt(3)) / 2;
+const HEX_TILE = `M0 ${HEX_H}L${HEX / 2} 0H${1.5 * HEX}L${2 * HEX} ${HEX_H}L${1.5 * HEX} ${2 * HEX_H}H${HEX / 2}ZM${2 * HEX} ${HEX_H}H${3 * HEX}`;
+// The sea grid never changes: one element, reaching far past the map so a
+// very tall frame never shows its edge.
+const SEA = (
+  <rect
+    className="sea"
+    x={-2 * MAP_W}
+    y={-3 * MAP_H}
+    width={5 * MAP_W}
+    height={7 * MAP_H}
+  />
 );
 // The land never changes either: one element, so React skips it on every pan frame.
 const LAND = (
@@ -85,40 +105,35 @@ const LAND = (
  */
 const labelLayer = (k: number, ppu: number, truthSub: string | undefined) => {
   const u = 1 / (k * ppu); // one screen pixel in map units at this zoom
-  // Labels: continents first, then countries biggest first; drop overlaps.
   const fade = continentOpacity(k);
-  // Fading continent names stop claiming space so country names can show.
-  const continentLabels =
-    fade >= 0.5
-      ? CONTINENTS.map(({ r, box }) => {
-          const { size, lines } = continentLabel(r.name, box, ppu, k);
+  // One level at a time: continent names zoomed out, country names zoomed in.
+  const continents = showsContinentNames(k);
+  const continentLabels = continents
+    ? shrinkApart(
+        CONTINENTS.map(({ r, box }) => {
+          const { size, lines } = continentLabel(r.name, box, ppu, k, r.x);
           const half = labelHalfWidth(lines, size) + 4 * u;
           const x = Math.min(MAP_W - half, Math.max(half, r.x));
-          return { r, size, lines, x, half };
-        })
-      : [];
+          return { r, size, lines, x, y: r.y };
+        }),
+        CONTINENT_MIN_PX * u,
+      )
+    : [];
   const countryLabels = COUNTRIES_BY_SIZE.flatMap(({ s, box }) => {
-    if (truthSub === s.sub) return [];
+    if (continents || truthSub === s.sub) return [];
     const size = countryLabelSize(`r/${s.sub}`, box, ppu, k);
     return size ? [{ s, size }] : [];
   });
+  // Continent names each fit their own land, so all of them show. Country
+  // names may collide: biggest first, overlaps dropped.
   const shownLabels = placeLabels(
-    [
-      ...continentLabels.map((c) => ({
-        id: c.r.id,
-        x: c.x,
-        y: c.r.y,
-        w: c.half * 2,
-        h: c.size * 1.1 * c.lines.length,
-      })),
-      ...countryLabels.map((c) => ({
-        id: `r/${c.s.sub}`,
-        x: c.s.x,
-        y: c.s.y,
-        w: labelWidth(`r/${c.s.sub}`, c.size),
-        h: c.size,
-      })),
-    ],
+    countryLabels.map((c) => ({
+      id: `r/${c.s.sub}`,
+      x: c.s.x,
+      y: c.s.y,
+      w: labelWidth(`r/${c.s.sub}`, c.size),
+      h: c.size,
+    })),
     3 * u,
   );
   return (
@@ -140,7 +155,6 @@ const labelLayer = (k: number, ppu: number, truthSub: string | undefined) => {
           ),
       )}
       {continentLabels.map(({ r, size, lines, x }) => {
-        if (!shownLabels.has(r.id)) return null;
         const y0 = r.y - ((lines.length - 1) * size * 1.1) / 2;
         return (
           <text
@@ -183,12 +197,11 @@ const prefersReducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
- * Crowd heatmap: each pin is a soft blob of fixed screen size (DESIGN.md: marks
- * keep their size on screen); where blobs overlap their alpha adds up, so the
- * shade shows density. The radial fill is the data, not decoration, and is far
- * cheaper on phones than blurring the whole map with an SVG filter.
+ * Other players' pins: small blue dots with a white rim, like the ball of a
+ * pin, at a fixed screen size (DESIGN.md: marks keep their size on screen).
+ * Where many land, the dots pile up, so a crowd still reads as a cluster.
  */
-const HEAT_PX = 18;
+const CROWD_PX = 4.5;
 
 /** Wheel delta in pixels, whatever unit the browser reports. */
 const wheelPx = (e: WheelEvent) =>
@@ -276,6 +289,7 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
 
   const rect = (): Rect | null => ref.current?.getBoundingClientRect() ?? null;
 
+  const homed = useRef(false);
   // Screen pixels per map unit at zoom 1, for label sizes.
   const [ppu, setPpu] = useState(0.5);
   useEffect(() => {
@@ -284,8 +298,16 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
     const obs = new ResizeObserver(([e]) => {
       if (!e) return;
       const { width, height } = e.contentRect;
-      if (width > 0 && height > 0)
-        setPpu(Math.min(width / MAP_W, height / MAP_H));
+      if (!(width > 0 && height > 0)) return;
+      setPpu(Math.min(width / MAP_W, height / MAP_H));
+      // Once, on the first real size: a tall phone opens zoomed in on the
+      // land instead of a thin strip of map between two seas.
+      if (homed.current) return;
+      homed.current = true;
+      if (mountedRevealed.current || steered.current || flying.current) return;
+      const home = homeView(width / height, LAND_BOX);
+      camRef.current = home;
+      setCamState(home);
     });
     obs.observe(svg);
     return () => obs.disconnect();
@@ -471,22 +493,26 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
       onLostPointerCapture={onLost}
     >
       <defs>
-        <radialGradient id="crowd-heat">
-          <stop offset="0" style={{ stopColor: 'var(--crowd)' }} />
-          <stop
-            offset="1"
-            style={{ stopColor: 'var(--crowd)', stopOpacity: 0 }}
-          />
-        </radialGradient>
+        <PinGradients />
+        {/* The icon's hexagons, faint on the sea, so open water looks drawn. */}
+        <pattern
+          id="sea-hex"
+          patternUnits="userSpaceOnUse"
+          width={3 * HEX}
+          height={HEX * Math.sqrt(3)}
+        >
+          <path className="sea-hex" d={HEX_TILE} />
+        </pattern>
       </defs>
+      {SEA}
       {LAND}
       {here && !reveal && (
         <path className="country-picked" d={PATH_OF.get(here.sub) ?? ''} />
       )}
       {heat && frame.crowd > 0 && (
-        <g className="crowd-heat" opacity={frame.crowd} aria-hidden="true">
+        <g className="crowd" opacity={frame.crowd} aria-hidden="true">
           {heat.map((p, i) => (
-            <circle key={i} cx={p.x} cy={p.y} r={HEAT_PX * u} />
+            <circle key={i} cx={p.x} cy={p.y} r={CROWD_PX * u} />
           ))}
         </g>
       )}
@@ -504,38 +530,22 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
             x2={lineEnd.x}
             y2={lineEnd.y}
           />
-          {frame.truth > 0 && (
-            <g opacity={frame.truth}>
-              <circle
-                className="truth"
-                cx={reveal.truth.x}
-                cy={reveal.truth.y}
-                r={6 * u}
-              />
-              <text
-                className="truth-label"
-                x={reveal.truth.x}
-                y={reveal.truth.y - 12 * u}
-                fontSize={15 * u}
-                textAnchor="middle"
-              >
-                r/{reveal.truth.sub}
-              </text>
-            </g>
-          )}
         </>
       )}
-      {shown && (
-        <g className="pin">
-          <path
-            d={`M${shown.x} ${shown.y}l${-9 * u} ${-15 * u}a${10.5 * u} ${10.5 * u} 0 1 1 ${18 * u} 0z`}
-          />
-          <circle
-            className="pin-dot"
-            cx={shown.x}
-            cy={shown.y - 21 * u}
-            r={3.5 * u}
-          />
+      {shown && <Pin at={shown} u={u} tone="you" />}
+      {/* The answer lands as the icon's orange pin, on top of yours. */}
+      {reveal && frame.truth > 0 && (
+        <g opacity={frame.truth}>
+          <Pin at={reveal.truth} u={u} tone="truth" />
+          <text
+            className="truth-label"
+            x={reveal.truth.x}
+            y={reveal.truth.y - 38 * u}
+            fontSize={15 * u}
+            textAnchor="middle"
+          >
+            r/{reveal.truth.sub}
+          </text>
         </g>
       )}
     </svg>

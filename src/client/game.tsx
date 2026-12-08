@@ -2,6 +2,7 @@ import './index.css';
 
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { navigateTo } from '@devvit/web/client';
 import type {
   CrowdView,
   DayResponse,
@@ -11,12 +12,13 @@ import type {
 } from '../shared/api';
 import { countryAt } from '../shared/atlas';
 import { MAX_ROUND_SCORE } from '../shared/constants';
-import { FIRST_PIN_HINT, showFirstPinHint } from '../shared/onboarding';
+import { bandFor } from '../shared/share';
+import { postUrl } from '../shared/post-link';
 import { api, ApiError } from './api';
-import { isFirstPlayer } from '../shared/crowd';
 import { AtlasMap } from './components/AtlasMap';
 import { ResultCard } from './components/ResultCard';
-import { EmptyCrowd, ErrorState, Loading } from './components/States';
+import { ErrorState, Loading } from './components/States';
+import { RulesButton } from './components/Rules';
 
 type View =
   | { kind: 'loading' }
@@ -51,6 +53,27 @@ const PinnedIn = ({ pin }: { pin: Point }) => {
 };
 
 const fmt = (n: number) => n.toLocaleString('en-US');
+
+
+/** One hexagon per round: played rounds take their score's band, the current
+ * one pulses, the rest wait. */
+const RoundPips = ({
+  total,
+  round,
+  played,
+}: {
+  total: number;
+  round: number;
+  played: GuessResult[];
+}) => (
+  <ol className="pips" aria-label={`Round ${round + 1} of ${total}`}>
+    {Array.from({ length: total }, (_, i) => {
+      const done = played.find((g) => g.round === i);
+      const cls = done ? bandFor(done.score) : i === round ? 'now' : '';
+      return <li key={i} className={`pip ${cls}`} />;
+    })}
+  </ol>
+);
 const msg = (e: unknown) =>
   e instanceof ApiError || e instanceof Error
     ? e.message
@@ -102,6 +125,9 @@ export const App = () => {
   if (view.kind === 'done') return <ResultCard result={view.result} />;
 
   const { day, round } = view;
+  const revealed = view.kind === 'reveal' ? view.result : null;
+  // Only a reddit.com post path ever becomes a link (ADR 0008).
+  const link = revealed ? postUrl(revealed.permalink) : null;
   const clue = day.rounds[round];
   if (!clue) return <ErrorState message={`Missing round ${round + 1}.`} />;
 
@@ -112,7 +138,11 @@ export const App = () => {
       const res = await api.guess({ dayId: day.dayId, round, ...view.pin });
       setView({
         kind: 'reveal',
-        day,
+        // Keep the day's own results current, so the round pips colour in.
+        day: {
+          ...day,
+          me: { ...day.me, results: [...day.me.results, res.result] },
+        },
         round,
         result: res.result,
         crowd: res.crowd,
@@ -139,33 +169,44 @@ export const App = () => {
   return (
     <div className="screen">
       <div className="hud">
-        <span>
-          Round {round + 1} of {day.rounds.length}
-        </span>
-        <span>{day.dayId}</span>
+        <span className="wordmark">r/wheredaily</span>
+        <RoundPips
+          total={day.rounds.length}
+          round={round}
+          played={day.me.results}
+        />
       </div>
       <div className="card">
-        {clue.mode === 'fake' && <span className="chip">Sample clue</span>}
+        {/* Like a Reddit post with its community hidden. Fixed mask: it never
+            hints at the name's length. */}
+        <div className="post-head">
+          <span className="post-avatar" aria-hidden="true">
+            {revealed ? 'r/' : '?'}
+          </span>
+          {revealed ? (
+            <span className="post-sub revealed">r/{revealed.truth.sub}</span>
+          ) : (
+            <span className="post-sub" role="img" aria-label="Community hidden">
+              r/ ? ? ?
+            </span>
+          )}
+          {!revealed && <span>{day.dayId}</span>}
+          {clue.mode === 'fake' && <span className="chip">Sample clue</span>}
+          {/* After the guess: the real post on Reddit (ADR 0008). */}
+          {link && (
+            <button className="post-open" onClick={() => navigateTo(link)}>
+              Open post
+              <svg viewBox="0 0 8 12" aria-hidden="true">
+                <path d="M2 2l4 4-4 4" />
+              </svg>
+            </button>
+          )}
+        </div>
         <div className="clue-title">{clue.title}</div>
         {clue.body && <div className="clue-body">{clue.body}</div>}
       </div>
       <div className="map-wrap">
-        {view.kind === 'play' &&
-          showFirstPinHint(day.me.results.length, round, view.pin !== null) && (
-            <div className="hint" role="status">
-              {FIRST_PIN_HINT}
-            </div>
-          )}
-        {/* On the map, not under it: the action row keeps one height all round. */}
-        {view.kind === 'reveal' && (
-          <div className="hint" role="status">
-            {isFirstPlayer(view.crowd.n) ? (
-              <EmptyCrowd />
-            ) : (
-              `${view.crowd.n} players pinned this one`
-            )}
-          </div>
-        )}
+        <RulesButton />
         <AtlasMap
           key={round}
           pin={view.kind === 'play' ? view.pin : null}
@@ -183,7 +224,6 @@ export const App = () => {
               <span className="line">
                 <PinnedIn pin={view.pin} />
               </span>
-              <span className="line">Tap again to move it.</span>
             </span>
           ) : (
             <span />
@@ -197,9 +237,16 @@ export const App = () => {
         </div>
       ) : (
         <div className="actions">
-          <div className="score">
-            {fmt(view.result.score)}{' '}
-            <span className="muted small">/ {fmt(MAX_ROUND_SCORE)}</span>
+          <div className="score round-score" role="status">
+            <span
+              key={round}
+              className={`pip ${bandFor(view.result.score)}`}
+              aria-hidden="true"
+            />
+            <span>
+              {fmt(view.result.score)}{' '}
+              <span className="of">/ {fmt(MAX_ROUND_SCORE)}</span>
+            </span>
           </div>
           <button onClick={() => void next()}>
             {view.done ? 'See result' : 'Next post'}

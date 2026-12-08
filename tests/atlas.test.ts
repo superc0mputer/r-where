@@ -11,10 +11,13 @@ import {
 import {
   MIN_LABEL_PX,
   continentLabel,
+  labelHalfWidth,
   continentOpacity,
   countryLabelSize,
   labelWidth,
+  showsContinentNames,
   placeLabels,
+  shrinkApart,
 } from '../src/shared/labels';
 import { MAX_ROUND_SCORE } from '../src/shared/constants';
 import { scorePin, subUnder } from '../src/shared/scoring';
@@ -102,10 +105,15 @@ void test('labels: countries appear when zoomed in, continents fade out', () => 
   assert.ok(fs && fs * 0.35 * 4 >= MIN_LABEL_PX);
   assert.equal(continentOpacity(1), 1);
   assert.equal(continentOpacity(3), 0);
-  // Fade window (#48, #49): full at 1.2x, half at 1.5x, gone at 1.8x.
+  // Fade window (#52): full at 1.2x, half at 1.35x, gone at 1.5x.
   assert.equal(continentOpacity(1.2), 1);
-  assert.ok(Math.abs(continentOpacity(1.5) - 0.5) < 1e-9);
-  assert.equal(continentOpacity(1.8), 0);
+  assert.ok(Math.abs(continentOpacity(1.35) - 0.5) < 1e-9);
+  assert.equal(continentOpacity(1.5), 0);
+  // One level of names at a time (#52): continents until they are gone, then countries.
+  assert.equal(showsContinentNames(1), true);
+  assert.equal(showsContinentNames(1.49), true);
+  assert.equal(showsContinentNames(1.5), false);
+  assert.equal(showsContinentNames(2), false);
   // A name may run up to 1.6x past its country's width, but never under 10 px.
   const narrow = { x0: 0, y0: 0, x1: 20, y1: 100 };
   const over = countryLabelSize('r/abc', narrow, 1, 1);
@@ -180,4 +188,28 @@ void test('a pin in a neighbouring country never scores full points', () => {
             `${truth.sub} at ${dx},${dy}`,
           );
       }
+});
+
+void test('labels: at the whole map every continent name shows and none overlap (#52)', () => {
+  const { continents } = atlasShapes();
+  for (const ppu of [0.3, 0.35, 0.5, 0.9, 1.4]) {
+    const sized = shrinkApart(
+      ATLAS.regions.map((r) => {
+        const box = continents.get(r.id);
+        assert.ok(box, r.id);
+        const { size, lines } = continentLabel(r.name, box.box, ppu, 1, r.x);
+        return { x: r.x, y: r.y, size, lines };
+      }),
+      10 / ppu,
+    );
+    const boxes = sized.map((l, i) => ({
+      id: String(i),
+      x: l.x,
+      y: l.y,
+      w: labelHalfWidth(l.lines, l.size) * 2,
+      h: l.size * 1.1 * l.lines.length,
+    }));
+    assert.equal(placeLabels(boxes).size, ATLAS.regions.length, `ppu ${ppu}`);
+    assert.ok(sized.every((l) => l.size * ppu >= 9.99), `readable at ppu ${ppu}`);
+  }
 });

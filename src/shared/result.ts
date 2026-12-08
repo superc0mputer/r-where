@@ -60,3 +60,12 @@ export const commentRefused = (
             message: 'This result can’t be posted.',
             retry: false,
           };
+
+/** The result card's headline, by the share of the day's points you got. */
+export const headlineFor = (total: number, maxTotal: number): string => {
+  const f = maxTotal > 0 ? total / maxTotal : 0;
+  if (f >= 0.8) return 'Spot on today!';
+  if (f >= 0.6) return 'Sharp mapping!';
+  if (f >= 0.4) return 'Nicely pinned!';
+  return 'Tough map today!';
+};

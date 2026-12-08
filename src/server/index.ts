@@ -19,6 +19,7 @@ import { clueModeForm, getClueMode, modeFromForm, setClueMode } from './config';
 import { MEMBERS_LOG_PREFIX, measureMembers, measuredCount } from './measure';
 import { ATLAS } from '../shared/atlas';
 import { streakFlair } from '../shared/share';
+import { postTitle } from '../shared/post-title';
 
 /**
  * Devvit entry. Clue mode lives in Redis key `config:clueMode` (fake|cached|live),
@@ -50,9 +51,9 @@ const gameFor = async () =>
 
 const createDailyPost = async () => {
   const dayId = dayIdFor(new Date());
-  await (await gameFor()).ensureDay(dayId);
+  const day = await (await gameFor()).ensureDay(dayId);
   return await reddit.submitCustomPost({
-    title: `r/wheredaily · ${dayId} · 5 posts, 5 pins`,
+    title: postTitle(dayId, day.clues[0]),
   });
 };
 

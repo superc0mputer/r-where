@@ -3,20 +3,53 @@
   --canvas: #eef7ff; /* page background */
   --paper: #ffffff; /* surface: cards, clue, chips */
   --sea: #bfe6ff; /* open water */
+  --sea-light: #e2f5ff; /* open water in the middle of the map */
   --coast: #9ed5fb; /* shallow water around land */
   --shore: #4c9fdc; /* coastline */
   --land: #ffffff; /* base every country shade is mixed into; country borders */
   --ink: #0b2545; /* text */
   --muted: #4a6788; /* secondary text, labels */
   --border: #cfe3f5;
-  --primary: #1360c4; /* interactive: buttons, your pin, your country */
+  --primary: #1360c4; /* yours: the country you pinned, the day's total */
   --on-primary: #ffffff; /* text on primary */
   --accent: #ff5a14; /* signature (the icon's pin orange): the true country only */
   --accent-wash: rgba(255, 90, 20, 0.28);
   --accent-text: #c2410c; /* the answer's name: darker orange, 5.2:1 on paper (AA) */
-  --crowd: rgba(19, 96, 196, 0.3);
+  --backdrop: rgba(11, 61, 128, 0.55);
   --success: #2e7d32;
   --danger: #c62828;
+  /* The glossy sky look of the icon and thumbnail (issue #52). */
+  --sky-1: #46aef7; /* sky centre, behind the map */
+  --sky-2: #1f80e0;
+  --sky-3: #1360c4; /* sky edge, behind the HUD and the action row */
+  --ray: rgba(255, 255, 255, 0.08); /* sunburst rays */
+  --sparkle: #fff6c2;
+  --navy: #0b3d80; /* drop shadow under white headline text */
+  --white: #ffffff; /* text on glossy orange, pin balls and pin outlines */
+  --on-sky: #ffffff; /* text straight on the sky */
+  --frame: #ffffff; /* white border round cards and the map */
+  --lift: rgba(11, 61, 128, 0.28); /* soft shadow under cards */
+  --gloss-1: #ff8a4c; /* glossy orange: the main button and the answer pin */
+  --gloss-2: #ff4500;
+  --gloss-3: #c83200;
+  --gloss-edge: #9a2600; /* the 3D edge under the orange button */
+  --button-1: #f2601f; /* the orange button: darker than the pin, white text at 3:1+ */
+  --button-2: #d93c00;
+  --button-3: #b83000;
+  --on-band: #0b2545; /* round numbers on a band hexagon */
+  --pill: rgba(11, 61, 128, 0.88); /* small text on the sky sits on this */
+  --ghost-1: #ffffff; /* glossy white: the second button */
+  --ghost-2: #e3f2ff;
+  --ghost-edge: #8fbde8;
+  --ghost-text: #1360c4; /* deep blue in both modes: the button stays white */
+  --on-sparkle: #6b4a00; /* text on a sparkle-yellow chip */
+  --pin-1: #6cb8ff; /* glossy blue: your pin */
+  --pin-2: #1360c4;
+  --pin-3: #0b3d80;
+  --band-high: #2fb344; /* a round's score, like the comment squares */
+  --band-mid: #f5b700;
+  --band-low: #f46a61;
+  --done: #1e7f37; /* the Posted button: white text at 5:1 */
   /* One colour family per continent. Shades are mixed from these and --land. */
   --hue-frontpage: #f5b700;
   --hue-gaming: #7c5cff;
@@ -34,13 +67,17 @@
   --font:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial,
     sans-serif;
-  --r-card: 8px;
+  --font-display:
+    ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --r-card: 16px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --canvas: #071a33;
     --paper: #0e2546;
     --sea: #0b3d80;
+    --sea-light: #14529f;
     --coast: #12509c;
     --shore: #4c9fdc;
     --land: #24467a;
@@ -52,15 +89,23 @@
     --accent: #ff6a2a;
     --accent-wash: rgba(255, 106, 42, 0.32);
     --accent-text: #ff6a2a;
-    --crowd: rgba(47, 155, 240, 0.35);
+    --backdrop: rgba(3, 12, 28, 0.7);
     --success: #7bc47f;
     --danger: #ff8a80;
+    --sky-1: #2a7fd8;
+    --sky-2: #0f4c9c;
+    --sky-3: #071a33;
+    --ray: rgba(255, 255, 255, 0.05);
+    --navy: #030d1f;
+    --frame: #2f5f9e;
+    --lift: rgba(0, 0, 0, 0.45);
   }
 }
 :root[data-theme='dark'] {
   --canvas: #071a33;
   --paper: #0e2546;
   --sea: #0b3d80;
+  --sea-light: #14529f;
   --coast: #12509c;
   --shore: #4c9fdc;
   --land: #24467a;
@@ -72,7 +117,14 @@
   --accent: #ff6a2a;
   --accent-wash: rgba(255, 106, 42, 0.32);
   --accent-text: #ff6a2a;
-  --crowd: rgba(47, 155, 240, 0.35);
+  --backdrop: rgba(3, 12, 28, 0.7);
   --success: #7bc47f;
   --danger: #ff8a80;
+  --sky-1: #2a7fd8;
+  --sky-2: #0f4c9c;
+  --sky-3: #071a33;
+  --ray: rgba(255, 255, 255, 0.05);
+  --navy: #030d1f;
+  --frame: #2f5f9e;
+  --lift: rgba(0, 0, 0, 0.45);
 }

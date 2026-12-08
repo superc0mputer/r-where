@@ -1,7 +1,13 @@
 import './index.css';
 
 import { requestExpandedMode } from '@devvit/web/client';
-import { StrictMode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  StrictMode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import type { SplashResponse } from '../shared/api';
 import { MAX_ROUND_SCORE } from '../shared/constants';
@@ -9,7 +15,6 @@ import { countdown, dayIdFor, msToNextDay } from '../shared/day';
 import { dayNumber } from '../shared/post-title';
 import { api } from './api';
 import { SPLASH_LINES } from '../shared/onboarding';
-import type { Box } from '../shared/labels';
 import { splashScene } from '../shared/splash';
 import { ContinentNames, SeaPattern } from './components/MapArt';
 import { Pin, PinGradients } from './components/Pin';
@@ -47,6 +52,13 @@ const scaleFor = (w: number, h: number): number =>
   Math.max(w / VIEW.w, h / VIEW.h) || 0.4;
 
 /**
+ * Every continent name shows, even one the frame's edge cuts, so the map
+ * never shows some names and not others; below this scale none would be
+ * readable, so none show.
+ */
+const NAMES_MIN_PPU = 0.3;
+
+/**
  * The game's own map (MapArt: same outlines, colours, sea and continent
  * names; no country names at feed size), so the feed shows the game without
  * calling the API. It plays the game in a loop, CSS only: the continents pop
@@ -82,30 +94,6 @@ const SplashMap = () => {
   const badgeW = badgeH * 3.3;
   const badgeX = x + 8 * pinU;
   const lift = LIFT_PX * u;
-  // What the frame shows of the map ("slice" crops the longer side), less a
-  // small inset, and where the landed pin and its badge sit.
-  const seenW = frame.w * u;
-  const seenH = frame.h * u;
-  const inset = 4 * u;
-  const seen = {
-    x0: VIEW.x + (VIEW.w - seenW) / 2 + inset,
-    y0: VIEW.y + (VIEW.h - seenH) / 2 + inset,
-    x1: VIEW.x + (VIEW.w + seenW) / 2 - inset,
-    y1: VIEW.y + (VIEW.h + seenH) / 2 - inset,
-  };
-  const marks = {
-    x0: x - 12 * pinU,
-    y0: y - PIN_UNITS * pinU - 4 * u,
-    x1: badgeX + badgeW + 4 * u,
-    y1: y + 4 * u,
-  };
-  /** A name shows only if the frame shows all of it and the pin leaves it clear. */
-  const keep = (b: Box) =>
-    b.x0 >= seen.x0 &&
-    b.y0 >= seen.y0 &&
-    b.x1 <= seen.x1 &&
-    b.y1 <= seen.y1 &&
-    (b.x1 < marks.x0 || b.x0 > marks.x1 || b.y1 < marks.y0 || b.y0 > marks.y1);
 
   // The hunt keyframes in index.css read the path from these properties:
   // each spot the pin tries, and the top of each arc between them.
@@ -163,7 +151,7 @@ const SplashMap = () => {
       ))}
       {HIT && <path className="country-truth splash-hit" d={HIT} />}
       <g className="splash-names">
-        <ContinentNames k={1} ppu={ppu} keep={keep} />
+        {ppu >= NAMES_MIN_PPU && <ContinentNames k={1} ppu={ppu} />}
       </g>
       <circle className="splash-ripple" cx={x} cy={y} r={RIPPLE_PX * u} />
       <g className="splash-hunt">

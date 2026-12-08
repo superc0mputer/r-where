@@ -4,11 +4,13 @@ import { MAP_H, MAP_W } from './constants';
 
 /** Sea kept round the land in the feed splash, in map units. */
 const MARGIN = 20;
+/** How far above its continent's name the pin lands, so its badge clears it. */
+const ABOVE_NAME = 20;
 
 export type SplashScene = {
   /** The map area the splash frames: the land plus a little sea. */
   view: { x: number; y: number; w: number; h: number };
-  /** Where the pin lands: the biggest community, the most recognisable spot. */
+  /** Where the pin lands: a big community just above its continent's name. */
   pin: Point & { sub: string };
   /** Two spots the pin tries first. */
   hops: Point[];
@@ -21,7 +23,20 @@ export type SplashScene = {
  */
 export const splashScene = (): SplashScene => {
   const box = landBox();
-  const top = ATLAS.subs.reduce((a, b) => (b.members > a.members ? b : a));
+  const biggest = ATLAS.subs.reduce((a, b) => (b.members > a.members ? b : a));
+  // The pin lands on the biggest continent, on its biggest community that
+  // sits above the continent's name: the score badge goes above the pin, so
+  // neither covers the name.
+  const region = ATLAS.regions.find((r) => r.id === biggest.region);
+  const top =
+    [...ATLAS.subs]
+      .sort((a, b) => b.members - a.members)
+      .find(
+        (s) =>
+          s.region === biggest.region &&
+          region !== undefined &&
+          s.y < region.y - ABOVE_NAME,
+      ) ?? biggest;
   const hops: Point[] = [];
   const tried = new Set([top.region]);
   for (const s of [...ATLAS.subs].sort((a, b) => b.members - a.members)) {

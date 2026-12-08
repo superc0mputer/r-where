@@ -59,15 +59,6 @@ void test('previousDayId crosses month boundaries', () => {
   assert.equal(previousDayId('2026-12-01'), '2026-11-30');
 });
 
-void test('first-pin hint shows only on the first round until the first pin', async () => {
-  const { showFirstPinHint } = await import('../src/shared/onboarding');
-  assert.equal(showFirstPinHint(0, 0, false), true);
-  assert.equal(showFirstPinHint(0, 0, true), false);
-  assert.equal(showFirstPinHint(1, 1, false), false);
-  // Came back after playing round 1 on another device: no hint.
-  assert.equal(showFirstPinHint(2, 2, false), false);
-});
-
 void test('camera: zoom keeps the anchor point fixed and the view centre on the map', () => {
   const z = zoomAt(WHOLE_MAP, { x: 500, y: 350 }, 2);
   assert.deepEqual(z, { k: 2, x: 250, y: 175 });

@@ -9,7 +9,7 @@ const RULES = [
   'Read the post. Its community is hidden.',
   'Tap the map where you think it was posted, then lock your pin.',
   `The closer you land, the more you score: up to ${MAX_ROUND_SCORE.toLocaleString('en-US')} a round.`,
-  'After each guess, small blue dots show where other players pinned.',
+  'After each guess, small white dots show where other players pinned.',
   `${WORDS[ROUNDS_PER_DAY] ?? ROUNDS_PER_DAY} posts a day. A new map every day at 00:00 UTC.`,
 ];
 

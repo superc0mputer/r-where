@@ -14,7 +14,6 @@ import { countryAt } from '../shared/atlas';
 import { MAX_ROUND_SCORE } from '../shared/constants';
 import { bandFor } from '../shared/share';
 import { postUrl } from '../shared/post-link';
-import { FIRST_PIN_HINT, showFirstPinHint } from '../shared/onboarding';
 import { api, ApiError } from './api';
 import { AtlasMap } from './components/AtlasMap';
 import { ResultCard } from './components/ResultCard';
@@ -207,12 +206,6 @@ export const App = () => {
         {clue.body && <div className="clue-body">{clue.body}</div>}
       </div>
       <div className="map-wrap">
-        {view.kind === 'play' &&
-          showFirstPinHint(day.me.results.length, round, view.pin !== null) && (
-            <div className="hint" role="status">
-              {FIRST_PIN_HINT}
-            </div>
-          )}
         <RulesButton />
         <AtlasMap
           key={round}

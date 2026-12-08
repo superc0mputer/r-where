@@ -802,6 +802,10 @@ button.strip-row:active:not(:disabled) {
 .splash .on-sky {
   font-weight: 600;
 }
+/* "Read a real post…" and "Pin the community…": always one under the other. */
+.splash-lines span {
+  display: block;
+}
 /* Daily number, players today, streak: one line, extras drop out if narrow. */
 .splash-pills {
   flex: none;

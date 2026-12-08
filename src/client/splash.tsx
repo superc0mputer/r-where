@@ -8,7 +8,7 @@ import { MAX_ROUND_SCORE } from '../shared/constants';
 import { countdown, dayIdFor, msToNextDay } from '../shared/day';
 import { dayNumber } from '../shared/post-title';
 import { api } from './api';
-import { SPLASH_LINE } from '../shared/onboarding';
+import { SPLASH_LINES } from '../shared/onboarding';
 import type { Box } from '../shared/labels';
 import { splashScene } from '../shared/splash';
 import { ContinentNames, SeaPattern } from './components/MapArt';
@@ -232,7 +232,11 @@ export const Splash = () => {
       </div>
       <h1>Where Daily</h1>
       {total === null ? (
-        <p className="on-sky small">{SPLASH_LINE}</p>
+        <p className="on-sky small splash-lines">
+          {SPLASH_LINES.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </p>
       ) : (
         <p className="on-sky small">
           You scored <strong>{total.toLocaleString('en-US')}</strong> today.{' '}

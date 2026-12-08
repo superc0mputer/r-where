@@ -1,4 +1,4 @@
-# CLAIMS.md   Frozen: <at code freeze, phase 6>   Owner: <story owner>
+# CLAIMS.md
 The only source of public numbers (Devpost, README, video, app copy). No number anywhere public without an ID here.
 
 | ID | Claim (as written publicly) | Value | n | How measured (command) | Commit / date | Used in |

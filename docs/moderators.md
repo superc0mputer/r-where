@@ -27,7 +27,7 @@ Open the subreddit's **⋯** menu (on desktop, next to the subreddit name; in th
 | Mode | Clues come from | Use it for |
 |---|---|---|
 | **live** | Yesterday's top posts on Reddit, picked automatically | Real play. **Set this.** |
-| **cached** | A fixed set of real posts bundled with the app | A backup demo if live posts misbehave |
+| **cached** | Hand-picked real posts bundled with the app (`src/shared/fixtures/demo-day.json`). Empty in this version, so it falls back to sample clues. | A backup demo, once someone fills the file |
 | **fake** | Made-up clues labelled "Sample clue" | Testing only. This is the default after installing. |
 
 A day is built once, the first time anyone opens it or the scheduler runs. Changing the mode affects **the next day that is built**, not a day that already exists. So switch to live before 00:00 UTC to get a live day that night. Or, to get real clues today: set live, then **reset today's map**.

@@ -4,10 +4,10 @@ Every day you get five real Reddit posts from yesterday. For each one, guess whi
 
 ## A round, step by step
 
-1. **Open today's post** in [r/wheredaily](https://www.reddit.com/r/wheredaily) and tap **Play today's map**.
+1. **Open today's post** in [r/wheredaily](https://www.reddit.com/r/wheredaily). In the feed it shows the day's number, how many people have played today and your streak. Tap **Play today's map** (or **See your result** if you already played).
 2. **Read the clue.** It is the title of a real post, sometimes with the first lines of its text. The community's name is hidden.
 3. **Tap the map** where you think it was posted. Tap again to move your pin. You can drag to move the map and pinch to zoom.
-4. **Tap Lock pin.** The map flies to the community it really came from, and you see your score.
+4. **Tap Lock pin.** The map flies to the community it really came from, and you see your score. **Open post** opens the real post on Reddit.
 5. **See the crowd.** Small blue dots on the map show where other players put their pins. No dots means you're the first to play that round.
 6. Tap **Next post** and do it again, five times in all. After the fifth, tap **See result**.
 
@@ -44,7 +44,7 @@ Finish all five rounds on consecutive days (by UTC date) to grow your streak. Mi
 
 ## When is the next map?
 
-A new map starts every day at **00:00 UTC** (01:00 in Central Europe in winter). The result card counts down to it. Everyone in the world plays the same five posts that day, so ranks and the crowd heatmap are fair.
+A new map starts every day at **00:00 UTC** (01:00 in Central Europe in winter). The result card counts down to it. Everyone in the world plays the same five posts that day, so ranks and the crowd's pins are fair.
 
 ## Questions
 

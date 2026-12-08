@@ -6,7 +6,7 @@ The only interface between the client lane and the server lane.
 |---|---|
 | Types for every call | [`src/shared/api.ts`](../src/shared/api.ts) |
 | One example per call (type-checked in CI) | [`src/shared/examples.ts`](../src/shared/examples.ts) |
-| Atlas format `{version, regions[{id,name,x,y}], subs[{sub,region,x,y}]}` | [`src/shared/atlas.json`](../src/shared/atlas.json) |
+| Atlas format `{version, regions[{id,name,x,y}], subs[{sub,region,members,shade,x,y}], cells}` | [`src/shared/atlas.json`](../src/shared/atlas.json) |
 
 Endpoints (all under `/api`, user comes from Reddit, never from the body):
 

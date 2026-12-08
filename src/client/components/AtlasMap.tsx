@@ -32,6 +32,7 @@ import {
 } from '../../shared/reveal';
 import type { RevealFrame } from '../../shared/reveal';
 import { Pin, PinGradients } from './Pin';
+import { countryFill } from '../shade';
 
 type Props = {
   pin: Point | null;
@@ -39,9 +40,6 @@ type Props = {
   crowd: CrowdView | null;
   onPin?: (p: Point) => void;
 };
-
-/** Share of the continent colour in each shade; the rest is plain land. */
-const SHADES = [64, 44, 80, 34, 72, 54];
 
 // Outlines never change, so build their path data once.
 const { countries, continents } = atlasShapes();
@@ -51,7 +49,7 @@ const COUNTRIES = ATLAS.subs.map((s) => {
     s,
     d: shape ? pathOf(shape.rings) : '',
     box: shape?.box ?? { x0: s.x, y0: s.y, x1: s.x, y1: s.y },
-    fill: `color-mix(in oklab, var(--hue-${s.region}) ${SHADES[s.shade % SHADES.length] ?? 50}%, var(--land))`,
+    fill: countryFill(s.region, s.shade),
   };
 });
 const CONTINENTS = ATLAS.regions.map((r) => {

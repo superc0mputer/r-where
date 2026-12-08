@@ -7,6 +7,7 @@ The feed splash should feel like a daily game: the day's number, how many people
 - It only reads Redis: `board:<day>` size (players who finished), `streak:<user>`, `results:<day>:<user>`. It never builds the day and sends no clue data, so ADR 0004 holds trivially.
 - `me.streak` counts only while the last finished day is today or yesterday; a broken streak reads 0 (the stored count is kept until the next finish resets it, as before).
 - `me.total` is the player's total once all rounds are played, else null.
+- Logged-out viewers share one name (`anonymous`), so for them `me` is always `{streak: 0, total: null}`: the feed never shows one stranger's score to everyone.
 - `dayNumber` uses `dayNumber()` from `src/shared/post-title.ts`, the same number as the post title (ADR 0009).
 - The splash shows nothing extra until the call answers and nothing at all if it fails: it never blocks the Play button.
 ## Consequences

@@ -43,6 +43,7 @@ flowchart LR
   R[(Reddit API<br/>top posts)] --> D
   D -->|filter, hide names,<br/>pick 5| K[(Redis<br/>day, guesses,<br/>streaks)]
   C[Post on Reddit<br/>React webview] -->|GET /api/day<br/>clues, no answers| A[Server<br/>Hono on Devvit]
+  C -->|GET /api/splash<br/>day number, players, streak| A
   C -->|POST /api/guess| A
   A <--> K
   A -->|truth, score,<br/>crowd pins| C

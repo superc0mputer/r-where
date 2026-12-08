@@ -18,8 +18,10 @@ const setup = () => {
     username: async () => user,
     now: () => new Date(`${DAY}T12:00:00Z`),
   });
-  const splash = async (): Promise<SplashResponse> =>
-    (await (await api.request('/splash')).json()) as SplashResponse;
+  const splash = async (): Promise<SplashResponse> => {
+    const body: SplashResponse = await (await api.request('/splash')).json();
+    return body;
+  };
   const playAll = async () => {
     const s = ATLAS.subs[0];
     for (let round = 0; round < 5; round++)
@@ -66,4 +68,12 @@ void test('splash: a streak whose last day is older than yesterday reads 0', asy
   assert.equal((await splash()).me.streak, 0);
   await store.hSet('streak:erin', { last: '2026-12-09', count: '7' });
   assert.equal((await splash()).me.streak, 7);
+});
+
+void test('splash: logged-out viewers never see a shared score or streak', async () => {
+  const { splash, playAll, as } = setup();
+  as('anonymous');
+  await playAll();
+  const s = await splash();
+  assert.deepEqual(s.me, { streak: 0, total: null });
 });

@@ -200,15 +200,21 @@ export const Splash = () => {
     api.splash().then(setStats, () => setStats(null));
   }, []);
   const today = new Date();
-  const total = stats?.me.total ?? null;
+  // Once the countdown passes, today's score belongs to yesterday: back to play.
+  const [rolled, setRolled] = useState(false);
+  const total = rolled ? null : (stats?.me.total ?? null);
   const streak = stats?.me.streak ?? 0;
+  // The server's day, so the number matches the post title whatever the clock says.
+  const number = rolled
+    ? dayNumber(dayIdFor(new Date()))
+    : (stats?.dayNumber ?? dayNumber(dayIdFor(today)));
   return (
     <div className="screen center splash">
       <SplashMap />
       {/* One line of pills; any that don't fit wrap out of sight. */}
       <div className="splash-pills">
         <span className="splash-pill day">
-          Daily #{dayNumber(dayIdFor(today))} · {todayLabel(today)}
+          Daily #{number} · {todayLabel(rolled ? new Date() : today)}
         </span>
         {stats && (
           <span className="splash-pill">
@@ -230,7 +236,7 @@ export const Splash = () => {
       ) : (
         <p className="on-sky small">
           You scored <strong>{total.toLocaleString('en-US')}</strong> today.{' '}
-          <NextMapIn />
+          <NextMapIn onReady={() => setRolled(true)} />
         </p>
       )}
       <button onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>
@@ -240,19 +246,20 @@ export const Splash = () => {
   );
 };
 
-/** "Next map in 5:12:09", ticking; "A new map is ready" once it passes. */
-const NextMapIn = () => {
+/** "Next map in 5:12:09", ticking; tells the splash once the new map is out. */
+const NextMapIn = ({ onReady }: { onReady: () => void }) => {
   const [deadline] = useState(() => Date.now() + msToNextDay(new Date()));
   const [now, setNow] = useState(() => Date.now());
   const ready = deadline <= now;
   useEffect(() => {
-    if (ready) return;
+    if (ready) {
+      onReady();
+      return;
+    }
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [ready]);
-  return ready ? (
-    <>A new map is ready.</>
-  ) : (
+  }, [ready, onReady]);
+  return ready ? null : (
     <>
       Next map in <strong>{countdown(deadline - now)}</strong>.
     </>

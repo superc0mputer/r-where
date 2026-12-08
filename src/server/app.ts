@@ -78,7 +78,13 @@ export const createApi = ({
   api.get('/splash', async (c) => {
     try {
       const dayId = dayIdFor(now());
-      return c.json(await (await game()).splash(dayId, await username(c)));
+      const user = await username(c);
+      const s = await (await game()).splash(dayId, user);
+      // Logged-out players share one name: never show one stranger's score
+      // or streak to everyone else in the feed (ADR 0010).
+      return c.json(
+        user === ANONYMOUS ? { ...s, me: { streak: 0, total: null } } : s,
+      );
     } catch (err) {
       return fail(c, err);
     }

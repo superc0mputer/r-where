@@ -42,6 +42,10 @@ const topPosts = async (sub: string) =>
     distinguishedBy: p.distinguishedBy,
   }));
 
+/** A Reddit post id as stored (t3_…); anything else is ignored. */
+const isPostId = (id: string | undefined): id is `t3_${string}` =>
+  id !== undefined && /^t3_[a-z0-9]+$/.test(id);
+
 const store = devvitStore();
 const live = rememberLive(liveSource(topPosts), store);
 const lastLive = lastLiveSource(store);
@@ -51,10 +55,12 @@ const gameFor = async () =>
 
 const createDailyPost = async () => {
   const dayId = dayIdFor(new Date());
-  const day = await (await gameFor()).ensureDay(dayId);
-  return await reddit.submitCustomPost({
-    title: postTitle(dayId, day.clues[0]),
-  });
+  const game = await gameFor();
+  await game.ensureDay(dayId);
+  const post = await reddit.submitCustomPost({ title: postTitle(dayId) });
+  // Result comments for this day go under this post (ADR 0009).
+  await game.setDailyPost(dayId, post.id);
+  return post;
 };
 
 const app = new Hono();
@@ -64,9 +70,10 @@ app.route(
   createApi({
     game: gameFor,
     username: async () => (await reddit.getCurrentUsername()) ?? ANONYMOUS,
-    // ADR 0006: the result comment goes under the post being played, as the player.
-    postComment: async (text) => {
-      const postId = context.postId;
+    // ADR 0009: the result comment goes under the day's daily post, as the
+    // player; under the post being played if the day has none recorded.
+    postComment: async (text, dailyPostId) => {
+      const postId = isPostId(dailyPostId) ? dailyPostId : context.postId;
       if (!postId) throw new Error('no post in context');
       return (await reddit.submitComment({ id: postId, text, runAs: 'USER' }))
         .id;

@@ -18,10 +18,11 @@ export type AppDeps = {
   username: (c: Context) => Promise<string>;
   now?: () => Date;
   /**
-   * Posts a comment as the player under the day's post and returns its id.
-   * Devvit: reddit.submitComment as the user. Missing in the preview.
+   * Posts a comment as the player and returns its id: under `dailyPostId`
+   * (the day's daily post, ADR 0009), or under the post being played when the
+   * day has none recorded. Devvit: reddit.submitComment as the user.
    */
-  postComment?: (text: string) => Promise<string>;
+  postComment?: (text: string, dailyPostId?: string) => Promise<string>;
   /** Best effort after the last round, e.g. the streak flair. Errors are logged. */
   onDayDone?: (user: string, streak: number) => Promise<void>;
 };
@@ -141,7 +142,7 @@ export const createApi = ({
         );
       let commentId: string;
       try {
-        commentId = await postComment(text);
+        commentId = await postComment(text, await g.dailyPost(body.dayId));
       } catch (err) {
         await g.releaseComment(body.dayId, user);
         throw err;

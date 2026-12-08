@@ -1,6 +1,6 @@
 # Evals (from phase 4)
 
-Planned per hack-build part C. Nothing measured yet; no numbers from here are public until they are in CLAIMS.md.
+Planned per hack-build part C. Nothing measured yet; no numbers from here are public.
 
 - `scenarios/*.yaml`: clue sets (easy/medium/hard, generic titles, acronym-heavy, image-only) and simulated players (region-right, random, centre-pinner).
 - Runner: `make eval MODE=cached|live N=<n>` writes `results/<date>-<commit>.json`.

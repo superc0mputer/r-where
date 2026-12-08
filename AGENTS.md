@@ -14,7 +14,7 @@ r/wheredaily: a daily Devvit Web game. Read a real post from yesterday, drop a p
 - Never commit or bundle anvaka's map-of-reddit-data unless the architect confirms written permission (ADR 0002).
 - Never commit secrets; new variables go into .env.example.
 - A decision another lane needs becomes docs/adr/NNNN-<slug>.md in the same PR.
-- Any number you report goes into CLAIMS.md with the command that produced it.
+- Any number you report publicly needs the command that produced it, in the PR that adds it.
 - Commit messages: an imperative sentence saying what changed.
 
 ## Devvit Web rules (from Reddit's template)

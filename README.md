@@ -40,17 +40,13 @@ Open the day's post in [r/wheredaily](https://www.reddit.com/r/wheredaily) on th
 
 The client is a React webview inside the post. The server is a Hono app on Devvit with Redis. A day is built once, saved in Redis and played by everyone. The answer never reaches the client before the guess: the day call returns titles only, and the guess call returns the truth with the score.
 
-If the Reddit API fails, the day is built from the last good set of live posts (at most 3 days old), minus anything used in the past 7 days. If none is left it uses sample clues, which are marked as such on screen. (A slot for hand-picked real posts sits in between, but it is empty in this version.) Decisions are in [docs/adr/](https://github.com/superc0mputer/r-where/tree/main/docs/adr/), the API contract in [contracts/](https://github.com/superc0mputer/r-where/blob/main/contracts/README.md).
+If the Reddit API fails, the day is built from the last good set of live posts (at most 3 days old), minus anything used in the past 7 days. If none is left it uses sample clues, which are marked as such on screen. (A slot for hand-picked real posts sits in between, but it is empty in this version.)
 
 ## Results
 
-| ID | What | Result |
-|---|---|---|
-| C-08 | Country area follows measured subscriber counts | 138 of 138 communities measured from the Reddit API (7 Dec 2026) |
-| C-05 | Related communities share a border on the map | 111 of 121 hand-picked neighbour pairs (92%) |
-| C-09 | Time to build a day from live Reddit posts | 1.1 to 2.0 s, 8 runs on Reddit |
-
-Every number comes from [CLAIMS.md](https://github.com/superc0mputer/r-where/blob/main/CLAIMS.md), with the command that produced it.
+- **A map sized by real members:** all 138 communities were measured from the Reddit API (7 Dec 2026), and each country's area follows its subscriber count.
+- **Related communities are neighbours:** 111 of 121 hand-picked pairs of related communities (92%) share a border on the map.
+- **Fast daily build:** a day is built from live Reddit posts in 1.1 to 2.0 s (8 runs on Reddit).
 
 ## Quick start
 
@@ -82,17 +78,11 @@ The local preview uses sample clues, marked "Sample clue" on screen. Real posts 
 | [Moderators](https://github.com/superc0mputer/r-where/blob/main/docs/moderators.md) | Running the app in a subreddit: daily post, menu, clue modes |
 | [Development](https://github.com/superc0mputer/r-where/blob/main/docs/development.md) | Setup, commands, shipping, map and art updates |
 
-For contributors: [AGENTS.md](https://github.com/superc0mputer/r-where/blob/main/AGENTS.md) · [DESIGN.md](https://github.com/superc0mputer/r-where/blob/main/DESIGN.md) · [Contract](https://github.com/superc0mputer/r-where/blob/main/contracts/README.md) · [ADRs](https://github.com/superc0mputer/r-where/tree/main/docs/adr/) · [CLAIMS.md](https://github.com/superc0mputer/r-where/blob/main/CLAIMS.md) · [Issues](https://github.com/superc0mputer/r-where/issues)
-
 ## Team
 
 | | Role |
 |---|---|
 | [superc0mputer](https://github.com/superc0mputer) | Architecture, Reddit integration, data |
 | [Vulture2001](https://github.com/Vulture2001) | Map, reveal and result screens |
-
-## Credits
-
-Map: our own atlas, laid out by `make atlas` from a hand-made source ([ADR 0005](https://github.com/superc0mputer/r-where/blob/main/docs/adr/0005-country-map.md)). Template: Reddit's devvit-template-react (BSD-3-Clause).
 
 ![](https://raw.githubusercontent.com/superc0mputer/r-where/main/docs/media/readme-footer.png)

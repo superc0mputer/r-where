@@ -4,7 +4,7 @@ import { hashString, mulberry32 } from '../../shared/rng';
 import type { SubPost } from './live';
 
 /**
- * The naive baseline for evals (claim C-05): 5 random top posts with no
+ * The naive baseline for evals: 5 random top posts with no
  * filters, no redaction and no region spread. Takes the same raw posts as
  * `live` (from `rawCandidates`), so numbers compare like with like.
  *

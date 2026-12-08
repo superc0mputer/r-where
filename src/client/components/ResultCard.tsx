@@ -33,12 +33,13 @@ const NextMap = () => {
   const [deadline] = useState(() => Date.now() + msToNextDay(new Date()));
   const [now, setNow] = useState(() => Date.now());
   const left = deadline - now;
+  const ready = left <= 0;
   useEffect(() => {
-    if (left <= 0) return;
+    if (ready) return;
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [left <= 0]);
-  if (left <= 0) {
+  }, [ready]);
+  if (ready) {
     return (
       <p className="small muted next-map" role="status">
         A new map is ready. Reopen the post to play.

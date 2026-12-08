@@ -23,6 +23,7 @@ export const RulesButton = () => {
     if (!open) return;
     // The dialog sits outside #root; making the page inert keeps Tab inside it.
     const page = document.getElementById('root');
+    const opener = help.current;
     page?.setAttribute('inert', '');
     close.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
@@ -30,7 +31,7 @@ export const RulesButton = () => {
     return () => {
       window.removeEventListener('keydown', onKey);
       page?.removeAttribute('inert');
-      help.current?.focus();
+      opener?.focus();
     };
   }, [open]);
 

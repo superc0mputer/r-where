@@ -231,7 +231,6 @@ export const App = () => {
               <span className="line">
                 <PinnedIn pin={view.pin} />
               </span>
-              <span className="line">Tap again to move it.</span>
             </span>
           ) : (
             <span />

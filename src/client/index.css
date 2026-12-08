@@ -787,7 +787,12 @@ button.strip-row:active:not(:disabled) {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  background: var(--sea);
+  /* The game map's sea (.map). */
+  background: radial-gradient(
+    circle at 50% 45%,
+    var(--sea-light),
+    var(--sea) 70%
+  );
   border: 3px solid var(--frame);
   border-radius: var(--r-card);
   box-shadow:
@@ -839,9 +844,6 @@ body:has(.splash)::before {
     transform: rotate(360deg);
   }
 }
-.splash-sea {
-  opacity: 0.8;
-}
 .splash-tile {
   transform-box: fill-box;
   transform-origin: 50% 50%;
@@ -853,10 +855,13 @@ body:has(.splash)::before {
     opacity: 0;
   }
 }
-.splash-tile-shadow {
-  fill: var(--navy);
-  opacity: 0.22;
-  transform: translateY(10px);
+.splash-names {
+  animation: names-in 0.4s ease-out 0.8s backwards;
+}
+@keyframes names-in {
+  from {
+    opacity: 0;
+  }
 }
 /* The pin tries two spots, then lands; every 7 s. splash.tsx sets the path. */
 .splash-hunt {
@@ -897,7 +902,8 @@ body:has(.splash)::before {
 .splash-ripple {
   fill: none;
   stroke: var(--white);
-  stroke-width: 6;
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
   opacity: 0;
   transform-box: fill-box;
   transform-origin: 50% 50%;
@@ -937,10 +943,13 @@ body:has(.splash)::before {
 .splash-score rect {
   fill: var(--done);
   stroke: var(--white);
-  stroke-width: 5;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
 }
 .splash-score text {
-  font: 800 54px var(--font-display);
+  /* Size comes from splash.tsx, so the badge keeps one size on screen. */
+  font-family: var(--font-display);
+  font-weight: 800;
   fill: var(--white);
 }
 .splash-score {

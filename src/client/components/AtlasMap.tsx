@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { CrowdView, GuessResult, Point } from '../../shared/api';
-import { ATLAS, atlasShapes, countryAt, landBox } from '../../shared/atlas';
+import { countryAt, landBox } from '../../shared/atlas';
 import {
   WHOLE_MAP,
   easeInOut,
@@ -15,16 +15,12 @@ import {
 } from '../../shared/camera';
 import type { Camera, Rect } from '../../shared/camera';
 import { MAP_H, MAP_W } from '../../shared/constants';
-import { pathOf } from '../../shared/hexgrid';
 import {
-  continentLabel,
   continentOpacity,
   showsContinentNames,
   countryLabelSize,
-  labelHalfWidth,
   labelWidth,
   placeLabels,
-  shrinkApart,
 } from '../../shared/labels';
 import {
   REVEAL_END,
@@ -34,7 +30,8 @@ import {
 } from '../../shared/reveal';
 import type { RevealFrame } from '../../shared/reveal';
 import { Pin, PinGradients } from './Pin';
-import { countryFill } from '../shade';
+import { ContinentNames, Land, Sea, SeaPattern } from './MapArt';
+import { COUNTRIES, PATH_OF } from '../map-data';
 
 type Props = {
   pin: Point | null;
@@ -43,61 +40,10 @@ type Props = {
   onPin?: (p: Point) => void;
 };
 
-// Outlines never change, so build their path data once.
-const { countries, continents } = atlasShapes();
-const COUNTRIES = ATLAS.subs.map((s) => {
-  const shape = countries.get(s.sub);
-  return {
-    s,
-    d: shape ? pathOf(shape.rings) : '',
-    box: shape?.box ?? { x0: s.x, y0: s.y, x1: s.x, y1: s.y },
-    fill: countryFill(s.region, s.shade),
-  };
-});
-const CONTINENTS = ATLAS.regions.map((r) => {
-  const shape = continents.get(r.id);
-  return {
-    r,
-    d: shape ? pathOf(shape.rings) : '',
-    box: shape?.box ?? { x0: r.x, y0: r.y, x1: r.x, y1: r.y },
-  };
-});
-const PATH_OF = new Map(COUNTRIES.map((c) => [c.s.sub, c.d]));
 const COUNTRIES_BY_SIZE = [...COUNTRIES].sort(
   (a, b) => b.s.members - a.s.members,
 );
 const LAND_BOX = landBox();
-/** Continent names shrink to fit beside each other, but never below this on screen. */
-const CONTINENT_MIN_PX = 10;
-// One tile of a flat-top honeycomb, HEX map units per side.
-const HEX = 14;
-const HEX_H = (HEX * Math.sqrt(3)) / 2;
-const HEX_TILE = `M0 ${HEX_H}L${HEX / 2} 0H${1.5 * HEX}L${2 * HEX} ${HEX_H}L${1.5 * HEX} ${2 * HEX_H}H${HEX / 2}ZM${2 * HEX} ${HEX_H}H${3 * HEX}`;
-// The sea grid never changes: one element, reaching far past the map so a
-// very tall frame never shows its edge.
-const SEA = (
-  <rect
-    className="sea"
-    x={-2 * MAP_W}
-    y={-3 * MAP_H}
-    width={5 * MAP_W}
-    height={7 * MAP_H}
-  />
-);
-// The land never changes either: one element, so React skips it on every pan frame.
-const LAND = (
-  <>
-    {CONTINENTS.map(({ r, d }) => (
-      <path key={r.id} className="coast" d={d} />
-    ))}
-    {COUNTRIES.map(({ s, d, fill }) => (
-      <path key={s.sub} className="country" d={d} style={{ fill }} />
-    ))}
-    {CONTINENTS.map(({ r, d }) => (
-      <path key={r.id} className="shore" d={d} />
-    ))}
-  </>
-);
 
 /**
  * Continent and country names for a zoom: continents first, then countries
@@ -105,20 +51,8 @@ const LAND = (
  */
 const labelLayer = (k: number, ppu: number, truthSub: string | undefined) => {
   const u = 1 / (k * ppu); // one screen pixel in map units at this zoom
-  const fade = continentOpacity(k);
   // One level at a time: continent names zoomed out, country names zoomed in.
   const continents = showsContinentNames(k);
-  const continentLabels = continents
-    ? shrinkApart(
-        CONTINENTS.map(({ r, box }) => {
-          const { size, lines } = continentLabel(r.name, box, ppu, k, r.x);
-          const half = labelHalfWidth(lines, size) + 4 * u;
-          const x = Math.min(MAP_W - half, Math.max(half, r.x));
-          return { r, size, lines, x, y: r.y };
-        }),
-        CONTINENT_MIN_PX * u,
-      )
-    : [];
   const countryLabels = COUNTRIES_BY_SIZE.flatMap(({ s, box }) => {
     if (continents || truthSub === s.sub) return [];
     const size = countryLabelSize(`r/${s.sub}`, box, ppu, k);
@@ -154,27 +88,9 @@ const labelLayer = (k: number, ppu: number, truthSub: string | undefined) => {
             </text>
           ),
       )}
-      {continentLabels.map(({ r, size, lines, x }) => {
-        const y0 = r.y - ((lines.length - 1) * size * 1.1) / 2;
-        return (
-          <text
-            key={r.id}
-            className="continent-label"
-            x={x}
-            y={y0}
-            fontSize={size}
-            opacity={fade}
-            textAnchor="middle"
-            dominantBaseline="middle"
-          >
-            {lines.map((line, i) => (
-              <tspan key={i} x={x} dy={i === 0 ? 0 : size * 1.1}>
-                {line}
-              </tspan>
-            ))}
-          </text>
-        );
-      })}
+      {continents && (
+        <ContinentNames k={k} ppu={ppu} opacity={continentOpacity(k)} />
+      )}
     </>
   );
 };
@@ -494,18 +410,10 @@ export const AtlasMap = ({ pin, reveal, crowd, onPin }: Props) => {
     >
       <defs>
         <PinGradients />
-        {/* The icon's hexagons, faint on the sea, so open water looks drawn. */}
-        <pattern
-          id="sea-hex"
-          patternUnits="userSpaceOnUse"
-          width={3 * HEX}
-          height={HEX * Math.sqrt(3)}
-        >
-          <path className="sea-hex" d={HEX_TILE} />
-        </pattern>
+        <SeaPattern />
       </defs>
-      {SEA}
-      {LAND}
+      <Sea />
+      <Land />
       {here && !reveal && (
         <path className="country-picked" d={PATH_OF.get(here.sub) ?? ''} />
       )}

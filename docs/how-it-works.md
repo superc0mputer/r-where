@@ -25,7 +25,7 @@ The game never shows an empty day. In live mode, if the API fails or gives too f
 
 1. **Live:** yesterday's top posts, as above.
 2. **Last good pool:** real posts from the last day the API worked (at most 3 days old), without any clue used in the past 7 days.
-3. **Curated:** a fixed set of real posts bundled with the app.
+3. **Curated:** hand-picked real posts bundled with the app. This set is empty in this version, so this step is skipped.
 4. **Sample clues:** made-up clues, clearly labelled "Sample clue". These are meant for testing only.
 
 ## The map
@@ -34,7 +34,7 @@ The map is our own. We picked 138 communities, sorted them into 13 topic contine
 
 ## Scoring
 
-The map is 1,000 by 700 units. A pin inside the right country scores 5,000. Anywhere else the score is 5,000 × e^(−distance / 200), measured from the centre of the right country, and capped at 4,999. A pin 200 units away scores about 1,840.
+The map is 1,000 by 700 units. A pin inside the right country scores 5,000. Anywhere else the score is 5,000 × e^(−distance / 200), measured to a point deep inside the right country (where its name is drawn), and capped at 4,999. A pin 200 units away scores about 1,840.
 
 ## Fair play
 
@@ -44,7 +44,8 @@ The map is 1,000 by 700 units. A pin inside the right country scores 5,000. Anyw
 
 ## Crowd, rank and streaks
 
-- **Crowd heatmap:** after you lock a pin, you see where up to 200 other players put theirs for that round, without names.
+- **Crowd pins:** after you lock a pin, small blue dots show where up to 200 other players put theirs for that round, without names.
+- **Feed splash:** the post in the feed shows the day's number, how many players finished today, and your streak and score once you have played. It never loads the clues.
 - **Rank:** a leaderboard per day, by total score, among players who finished all five rounds.
 - **Streak:** finishing on the next UTC day adds one; missing a day resets it.
 

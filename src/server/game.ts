@@ -5,6 +5,7 @@ import type {
   GuessRequest,
   GuessResponse,
   GuessResult,
+  Point,
   ResultResponse,
 } from '../shared/api';
 import { ATLAS, findSub } from '../shared/atlas';
@@ -21,6 +22,7 @@ import { previousDayId } from '../shared/day';
 import { pickPlaylist } from '../shared/playlist';
 import { distance, scorePin, subUnder } from '../shared/scoring';
 import type { ClueSource, Store } from './ports';
+import { redditPermalink } from '../shared/post-link';
 
 export type StoredDay = {
   dayId: string;
@@ -36,6 +38,37 @@ const isStoredDay = (d: unknown): d is StoredDay =>
   typeof d.dayId === 'string' &&
   'clues' in d &&
   Array.isArray(d.clues);
+
+const isPoint = (p: unknown): p is Point =>
+  typeof p === 'object' &&
+  p !== null &&
+  'x' in p &&
+  typeof p.x === 'number' &&
+  'y' in p &&
+  typeof p.y === 'number';
+
+/** A stored guess, from before or after ADR 0008 (permalink may be missing). */
+const isStoredGuess = (
+  g: unknown,
+): g is Omit<GuessResult, 'permalink'> & { permalink?: unknown } =>
+  typeof g === 'object' &&
+  g !== null &&
+  'round' in g &&
+  typeof g.round === 'number' &&
+  'pin' in g &&
+  isPoint(g.pin) &&
+  'truth' in g &&
+  isPoint(g.truth) &&
+  'sub' in g.truth &&
+  typeof g.truth.sub === 'string' &&
+  'region' in g.truth &&
+  typeof g.truth.region === 'string' &&
+  'nearest' in g &&
+  typeof g.nearest === 'string' &&
+  'distance' in g &&
+  typeof g.distance === 'number' &&
+  'score' in g &&
+  typeof g.score === 'number';
 
 const parseDay = (raw: string): StoredDay => {
   const d: unknown = JSON.parse(raw);
@@ -117,13 +150,12 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
     user: string,
   ): Promise<GuessResult[]> => {
     const raw = await store.get(k.results(dayId, user));
-    // Results saved before ADR 0008 have no permalink: read them as null.
-    return raw
-      ? (JSON.parse(raw) as GuessResult[]).map((g) => ({
-          ...g,
-          permalink: g.permalink ?? null,
-        }))
-      : [];
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed) || !parsed.every(isStoredGuess))
+      throw new Error('stored results are malformed');
+    // Results saved before ADR 0008 have no permalink: they read as null.
+    return parsed.map((g) => ({ ...g, permalink: redditPermalink(g.permalink) }));
   };
 
   const getStreak = async (user: string): Promise<number> => {
@@ -212,7 +244,7 @@ export const createGame = (store: Store, sources: ClueSource[]) => {
         nearest: subUnder(pin).sub,
         distance: Math.round(dist),
         score: scorePin(pin, truth),
-        permalink: clue.permalink,
+        permalink: redditPermalink(clue.permalink),
       };
       const next = [...results, result];
       await store.set(k.results(dayId, user), JSON.stringify(next));

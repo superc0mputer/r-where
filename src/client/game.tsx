@@ -13,6 +13,7 @@ import type {
 import { countryAt } from '../shared/atlas';
 import { MAX_ROUND_SCORE } from '../shared/constants';
 import { bandFor } from '../shared/share';
+import { postUrl } from '../shared/post-link';
 import { FIRST_PIN_HINT, showFirstPinHint } from '../shared/onboarding';
 import { api, ApiError } from './api';
 import { crowdLine, isFirstPlayer } from '../shared/crowd';
@@ -54,9 +55,6 @@ const PinnedIn = ({ pin }: { pin: Point }) => {
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
-/** A Reddit permalink ("/r/…/comments/…") as a full post URL. */
-const postUrl = (permalink: string): string =>
-  permalink.startsWith('http') ? permalink : `https://www.reddit.com${permalink}`;
 
 /** One hexagon per round: played rounds take their score's band, the current
  * one pulses, the rest wait. */
@@ -129,6 +127,8 @@ export const App = () => {
 
   const { day, round } = view;
   const revealed = view.kind === 'reveal' ? view.result : null;
+  // Only a reddit.com post path ever becomes a link (ADR 0008).
+  const link = revealed ? postUrl(revealed.permalink) : null;
   const clue = day.rounds[round];
   if (!clue) return <ErrorState message={`Missing round ${round + 1}.`} />;
 
@@ -194,11 +194,8 @@ export const App = () => {
           {!revealed && <span>{day.dayId}</span>}
           {clue.mode === 'fake' && <span className="chip">Sample clue</span>}
           {/* After the guess: the real post on Reddit (ADR 0008). */}
-          {revealed?.permalink && (
-            <button
-              className="post-open"
-              onClick={() => navigateTo(postUrl(revealed.permalink ?? ''))}
-            >
+          {link && (
+            <button className="post-open" onClick={() => navigateTo(link)}>
               Open post
               <svg viewBox="0 0 8 12" aria-hidden="true">
                 <path d="M2 2l4 4-4 4" />

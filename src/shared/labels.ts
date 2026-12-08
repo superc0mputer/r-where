@@ -33,17 +33,17 @@ export const countryLabelSize = (
   return Math.min(fit, MAX_LABEL_PX / scale);
 };
 
-/** Continent names fade out as you zoom into countries. */
+/** Continent names fade out as you zoom into countries: gone at 1.5x, where country names take over. */
 export const continentOpacity = (k: number): number =>
-  k <= 1.2 ? 1 : k >= 1.8 ? 0 : (1.8 - k) / 0.6;
+  k <= 1.2 ? 1 : k >= 1.5 ? 0 : (1.5 - k) / 0.3;
 
 /**
- * One level of names at a time: continent names while they are at least half
- * visible, country names (those that fit) once they have faded past that. A
+ * One level of names at a time: continent names until they have faded out,
+ * then country names (those that fit). A
  * mix of both reads as if some communities were missing (#52).
  */
 export const showsContinentNames = (k: number): boolean =>
-  continentOpacity(k) >= 0.5;
+  continentOpacity(k) > 0;
 
 /** Continent names never shrink below this on screen. */
 export const CONTINENT_MIN_PX = 10;

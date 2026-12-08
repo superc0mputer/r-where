@@ -64,10 +64,10 @@ void test('first player: the crowd count includes your own pin', async () => {
     '../src/shared/crowd'
   );
   assert.equal(isFirstPlayer(1), true);
-  // The pill counts the others, not you, and says what the glow is.
+  // The pill counts the others, not you, and says what the haze is.
   assert.equal(crowdLine(1), FIRST_PLAYER_LINE);
-  assert.equal(crowdLine(2), 'Blue glow: where 1 other player pinned');
-  assert.equal(crowdLine(5), 'Blue glow: where 4 other players pinned');
+  assert.equal(crowdLine(2), 'Blue haze: where 1 other player pinned');
+  assert.equal(crowdLine(5), 'Blue haze: where 4 other players pinned');
   assert.equal(isFirstPlayer(0), true);
   assert.equal(isFirstPlayer(2), false);
 });

@@ -103,14 +103,14 @@ void test('labels: countries appear when zoomed in, continents fade out', () => 
   assert.ok(fs && fs * 0.35 * 4 >= MIN_LABEL_PX);
   assert.equal(continentOpacity(1), 1);
   assert.equal(continentOpacity(3), 0);
-  // Fade window (#48, #49): full at 1.2x, half at 1.5x, gone at 1.8x.
+  // Fade window (#52): full at 1.2x, half at 1.35x, gone at 1.5x.
   assert.equal(continentOpacity(1.2), 1);
-  assert.ok(Math.abs(continentOpacity(1.5) - 0.5) < 1e-9);
-  assert.equal(continentOpacity(1.8), 0);
-  // One level of names at a time (#52): continents up to 1.5x, countries after.
+  assert.ok(Math.abs(continentOpacity(1.35) - 0.5) < 1e-9);
+  assert.equal(continentOpacity(1.5), 0);
+  // One level of names at a time (#52): continents until they are gone, then countries.
   assert.equal(showsContinentNames(1), true);
-  assert.equal(showsContinentNames(1.5), true);
-  assert.equal(showsContinentNames(1.51), false);
+  assert.equal(showsContinentNames(1.49), true);
+  assert.equal(showsContinentNames(1.5), false);
   assert.equal(showsContinentNames(2), false);
   // A name may run up to 1.6x past its country's width, but never under 10 px.
   const narrow = { x0: 0, y0: 0, x1: 20, y1: 100 };

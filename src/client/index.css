@@ -179,8 +179,9 @@ h2 {
    negative margins keep the row's height. */
 button.post-open {
   all: unset;
-  margin: -12px -8px -12px auto;
-  padding: 12px 8px;
+  margin: -14px -8px -14px auto;
+  padding: 14px 8px;
+  line-height: 16px;
   display: inline-flex;
   align-items: center;
   gap: 4px;

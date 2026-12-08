@@ -5,10 +5,10 @@ export const isFirstPlayer = (crowdN: number): boolean => crowdN <= 1;
 
 /**
  * The crowd pill after a guess. Counts other players only (n includes you)
- * and says what the blue glow on the map is.
+ * and says what the blue haze on the map is.
  */
 export const crowdLine = (crowdN: number): string => {
   const others = crowdN - 1;
   if (others <= 0) return FIRST_PLAYER_LINE;
-  return `Blue glow: where ${others} other ${others === 1 ? 'player' : 'players'} pinned`;
+  return `Blue haze: where ${others} other ${others === 1 ? 'player' : 'players'} pinned`;
 };

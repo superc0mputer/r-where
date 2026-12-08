@@ -60,7 +60,8 @@ const SplashMap = () => {
       ref={ref}
       className="splash-map"
       viewBox={SPLASH_VIEWBOX}
-      preserveAspectRatio="xMidYMid meet"
+      // Fill the frame edge to edge (no empty sea bands); the hops stay mid-map.
+      preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
       <defs>

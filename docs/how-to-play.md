@@ -8,7 +8,7 @@ Every day you get five real Reddit posts from yesterday. For each one, guess whi
 2. **Read the clue.** It is the title of a real post, sometimes with the first lines of its text. The community's name is hidden.
 3. **Tap the map** where you think it was posted. Tap again to move your pin. You can drag to move the map and pinch to zoom.
 4. **Tap Lock pin.** The map flies to the community it really came from, and you see your score.
-5. **See the crowd.** Small white dots on the map show where other players put their pins. No dots means you're the first to play that round.
+5. **See the crowd.** Small blue dots on the map show where other players put their pins. No dots means you're the first to play that round.
 6. Tap **Next post** and do it again, five times in all. After the fifth, tap **See result**.
 
 ## The map

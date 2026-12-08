@@ -197,7 +197,7 @@ const prefersReducedMotion = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
- * Other players' pins: small white dots with a navy rim, like the ball of a
+ * Other players' pins: small blue dots with a white rim, like the ball of a
  * pin, at a fixed screen size (DESIGN.md: marks keep their size on screen).
  * Where many land, the dots pile up, so a crowd still reads as a cluster.
  */

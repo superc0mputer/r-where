@@ -704,10 +704,6 @@ button.strip-row:active:not(:disabled) {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.strip-hint {
-  margin: -4px 0 0;
-  font-size: 13px;
-}
 .strip li + li {
   border-top: 1px solid var(--border);
 }
@@ -773,7 +769,6 @@ button.strip-row:active:not(:disabled) {
   text-align: center;
 }
 .result p.muted,
-.result p.strip-hint,
 .sky-pill {
   align-self: center;
   color: var(--white);

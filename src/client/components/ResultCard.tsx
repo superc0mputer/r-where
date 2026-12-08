@@ -126,7 +126,6 @@ export const ResultCard = ({ result: r }: { result: ResultResponse }) => {
           </li>
         ))}
       </ol>
-      <p className="strip-hint">Tap a community to visit and join it.</p>
       <div className="result-actions">
         <button
           className={comment.kind === 'posted' ? 'done' : undefined}

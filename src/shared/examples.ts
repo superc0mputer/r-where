@@ -10,6 +10,7 @@ import type {
   GuessRequest,
   GuessResponse,
   ResultResponse,
+  SplashResponse,
 } from './api';
 
 export const exampleDay = {
@@ -76,3 +77,11 @@ export const exampleError = {
   code: 'already_guessed',
   message: 'Round 0 already has your pin.',
 } satisfies ErrorResponse;
+
+export const exampleSplash = {
+  type: 'splash',
+  dayId: '2026-12-09',
+  dayNumber: 2,
+  players: 1284,
+  me: { streak: 3, total: null },
+} satisfies SplashResponse;

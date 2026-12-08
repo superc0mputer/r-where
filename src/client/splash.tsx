@@ -3,7 +3,11 @@ import './index.css';
 import { requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import type { SplashResponse } from '../shared/api';
 import { MAX_ROUND_SCORE } from '../shared/constants';
+import { countdown, dayIdFor, msToNextDay } from '../shared/day';
+import { dayNumber } from '../shared/post-title';
+import { api } from './api';
 import { SPLASH_LINE } from '../shared/onboarding';
 import type { Box } from '../shared/labels';
 import { splashScene } from '../shared/splash';
@@ -11,12 +15,12 @@ import { ContinentNames, SeaPattern } from './components/MapArt';
 import { Pin, PinGradients } from './components/Pin';
 import { CONTINENTS, COUNTRIES, PATH_OF } from './map-data';
 
-/** Today's UTC date, the day the map belongs to: "Tuesday 8 December". */
+/** Today's UTC date, the day the map belongs to: "Tue 8 Dec". */
 const todayLabel = (now: Date): string =>
   now.toLocaleDateString('en-GB', {
-    weekday: 'long',
+    weekday: 'short',
     day: 'numeric',
-    month: 'long',
+    month: 'short',
     timeZone: 'UTC',
   });
 
@@ -188,18 +192,72 @@ const SplashMap = () => {
   );
 };
 
-/** Inline view in the feed. Keep it light: no API call. */
-export const Splash = () => (
-  <div className="screen center splash">
-    <SplashMap />
-    <h1>Where Daily</h1>
-    <p className="on-sky small">{SPLASH_LINE}</p>
-    <p className="on-sky tiny">{todayLabel(new Date())}</p>
-    <button onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>
-      Play today’s map
-    </button>
-  </div>
-);
+/** Inline view in the feed. Keep it light: one small read-only call (ADR 0010). */
+export const Splash = () => {
+  const [stats, setStats] = useState<SplashResponse | null>(null);
+  useEffect(() => {
+    // Extra, never required: if it fails the splash just shows less (ADR 0010).
+    api.splash().then(setStats, () => setStats(null));
+  }, []);
+  const today = new Date();
+  const total = stats?.me.total ?? null;
+  const streak = stats?.me.streak ?? 0;
+  return (
+    <div className="screen center splash">
+      <SplashMap />
+      {/* One line of pills; any that don't fit wrap out of sight. */}
+      <div className="splash-pills">
+        <span className="splash-pill day">
+          Daily #{dayNumber(dayIdFor(today))} · {todayLabel(today)}
+        </span>
+        {stats && (
+          <span className="splash-pill">
+            {stats.players === 0
+              ? 'Be the first today'
+              : `${stats.players.toLocaleString('en-US')} played today`}
+          </span>
+        )}
+        {streak > 0 && (
+          <span className="splash-pill streak">
+            <span className="streak-hex" aria-hidden="true" />
+            {streak}-day streak
+          </span>
+        )}
+      </div>
+      <h1>Where Daily</h1>
+      {total === null ? (
+        <p className="on-sky small">{SPLASH_LINE}</p>
+      ) : (
+        <p className="on-sky small">
+          You scored <strong>{total.toLocaleString('en-US')}</strong> today.{' '}
+          <NextMapIn />
+        </p>
+      )}
+      <button onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>
+        {total === null ? 'Play today’s map' : 'See your result'}
+      </button>
+    </div>
+  );
+};
+
+/** "Next map in 5:12:09", ticking; "A new map is ready" once it passes. */
+const NextMapIn = () => {
+  const [deadline] = useState(() => Date.now() + msToNextDay(new Date()));
+  const [now, setNow] = useState(() => Date.now());
+  const ready = deadline <= now;
+  useEffect(() => {
+    if (ready) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [ready]);
+  return ready ? (
+    <>A new map is ready.</>
+  ) : (
+    <>
+      Next map in <strong>{countdown(deadline - now)}</strong>.
+    </>
+  );
+};
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

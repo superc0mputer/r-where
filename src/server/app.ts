@@ -75,6 +75,15 @@ export const createApi = ({
     }
   });
 
+  api.get('/splash', async (c) => {
+    try {
+      const dayId = dayIdFor(now());
+      return c.json(await (await game()).splash(dayId, await username(c)));
+    } catch (err) {
+      return fail(c, err);
+    }
+  });
+
   api.post('/guess', async (c) => {
     try {
       const body = await c.req
